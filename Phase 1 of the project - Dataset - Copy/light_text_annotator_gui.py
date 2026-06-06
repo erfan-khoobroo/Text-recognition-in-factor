@@ -1,0 +1,588 @@
+"""
+light_text_annotator_gui.py
+
+Tkinter GUI for Phase-1 light text-region annotation.
+
+This module is a graphical front-end for light_text_annotator.py. It keeps
+the same JSON/CSV output format and uses a background worker for image loading
+so the UI stays responsive while browsing large invoice scans.
+"""
+
+import argparse
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import os
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+import cv2
+
+from light_text_annotator import (
+    DEFAULT_DISPLAY_MAX_HEIGHT,
+    DEFAULT_DISPLAY_MAX_WIDTH,
+    DEFAULT_SAMPLE_RATIO,
+    OUTPUT_ANNOTATION_DIR,
+    RAW_FOLDER,
+    box_to_json,
+    prepare_items,
+    read_image_unicode,
+    save_annotations,
+)
+
+
+class TextRegionAnnotationGUI:
+    def __init__(
+            self,
+            root,
+            items,
+            raw_folder,
+            output_dir,
+            sample_ratio,
+            seed,
+            display_max_width,
+            display_max_height,
+            initial_zoom
+    ):
+        self.root = root
+        self.items = items
+        self.raw_folder = raw_folder
+        self.output_dir = output_dir
+        self.sample_ratio = sample_ratio
+        self.seed = seed
+        self.display_max_width = display_max_width
+        self.display_max_height = display_max_height
+        self.fit_to_window = initial_zoom == "fit"
+        self.executor = ThreadPoolExecutor(max_workers=2)
+        self.current_index = 0
+        self.current_item = None
+        self.current_image = None
+        self.display_scale = 1.0
+        self.photo_image = None
+        self.image_load_future = None
+        self.loading_index = None
+        self.drag_start = None
+        self.preview_rect = None
+        self.box_canvas_ids = []
+        self.root.title("Phase-1 Light Text Region Annotator")
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+        self.create_widgets()
+        self.bind_shortcuts()
+        if self.items:
+            self.load_image_async(0)
+        else:
+            self.set_status("No images selected for annotation.")
+
+    def create_widgets(self):
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
+        main = ttk.Frame(self.root)
+        main.grid(row=0, column=0, sticky="nsew")
+        main.columnconfigure(0, weight=1)
+        main.rowconfigure(0, weight=1)
+        canvas_frame = ttk.Frame(main)
+        canvas_frame.grid(row=0, column=0, sticky="nsew")
+        canvas_frame.columnconfigure(0, weight=1)
+        canvas_frame.rowconfigure(0, weight=1)
+        self.canvas = tk.Canvas(
+            canvas_frame,
+            bg="#202020",
+            highlightthickness=0,
+            xscrollincrement=1,
+            yscrollincrement=1
+        )
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        x_scroll = ttk.Scrollbar(
+            canvas_frame,
+            orient="horizontal",
+            command=self.canvas.xview
+        )
+        y_scroll = ttk.Scrollbar(
+            canvas_frame,
+            orient="vertical",
+            command=self.canvas.yview
+        )
+        x_scroll.grid(row=1, column=0, sticky="ew")
+        y_scroll.grid(row=0, column=1, sticky="ns")
+        self.canvas.configure(
+            xscrollcommand=x_scroll.set,
+            yscrollcommand=y_scroll.set
+        )
+        self.canvas.bind("<ButtonPress-1>", self.on_mouse_down)
+        self.canvas.bind("<B1-Motion>", self.on_mouse_drag)
+        self.canvas.bind("<ButtonRelease-1>", self.on_mouse_up)
+        self.canvas.bind("<Configure>", self.on_canvas_resize)
+        self.canvas.bind("<MouseWheel>", self.on_mouse_wheel)
+        side = ttk.Frame(main, padding=10)
+        side.grid(row=0, column=1, sticky="ns")
+        side.columnconfigure(0, weight=1)
+        self.progress_label = ttk.Label(side, text="0/0")
+        self.progress_label.grid(row=0, column=0, sticky="ew")
+        self.path_label = ttk.Label(side, text="", wraplength=320)
+        self.path_label.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        self.dimension_label = ttk.Label(side, text="")
+        self.dimension_label.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        self.status_label = ttk.Label(side, text="")
+        self.status_label.grid(row=3, column=0, sticky="ew", pady=(8, 0))
+        ttk.Separator(side).grid(row=4, column=0, sticky="ew", pady=10)
+        ttk.Label(side, text="Boxes").grid(row=5, column=0, sticky="w")
+        self.box_list = tk.Listbox(side, height=10, width=44)
+        self.box_list.grid(row=6, column=0, sticky="ew", pady=(4, 8))
+        button_grid = ttk.Frame(side)
+        button_grid.grid(row=7, column=0, sticky="ew")
+        buttons = [
+            ("Previous", self.previous_image),
+            ("Next", self.next_image),
+            ("Save", self.save),
+            ("Undo", self.undo_box),
+            ("Clear", self.clear_boxes),
+            ("Skip", self.skip_image),
+            ("Reject", self.reject_image),
+            ("Fit", self.fit_image),
+            ("100%", self.actual_size),
+            ("Zoom +", lambda: self.zoom_by(1.25)),
+            ("Zoom -", lambda: self.zoom_by(0.8)),
+        ]
+        for index, (label, command) in enumerate(buttons):
+            button_grid.columnconfigure(index % 2, weight=1)
+            ttk.Button(button_grid, text=label, command=command).grid(
+                row=index // 2,
+                column=index % 2,
+                sticky="ew",
+                padx=2,
+                pady=2
+            )
+        ttk.Separator(side).grid(row=8, column=0, sticky="ew", pady=10)
+        self.summary_label = ttk.Label(side, text="", wraplength=320)
+        self.summary_label.grid(row=9, column=0, sticky="ew")
+        self.help_label = ttk.Label(
+            side,
+            text=(
+                "Shortcuts: drag=box, Ctrl+S=save, Right/Left=next/prev, "
+                "Ctrl+MouseWheel=zoom, Ctrl+0=100%, Ctrl+F=fit, "
+                "U=undo, C=clear, K=skip, R=reject, Esc=save and exit"
+            ),
+            wraplength=320
+        )
+        self.help_label.grid(row=10, column=0, sticky="ew", pady=(10, 0))
+
+    def bind_shortcuts(self):
+        self.root.bind("<Control-s>", lambda event: self.save())
+        self.root.bind("<Right>", lambda event: self.next_image())
+        self.root.bind("<Left>", lambda event: self.previous_image())
+        self.root.bind("u", lambda event: self.undo_box())
+        self.root.bind("U", lambda event: self.undo_box())
+        self.root.bind("c", lambda event: self.clear_boxes())
+        self.root.bind("C", lambda event: self.clear_boxes())
+        self.root.bind("k", lambda event: self.skip_image())
+        self.root.bind("K", lambda event: self.skip_image())
+        self.root.bind("r", lambda event: self.reject_image())
+        self.root.bind("R", lambda event: self.reject_image())
+        self.root.bind("<Control-plus>", lambda event: self.zoom_by(1.25))
+        self.root.bind("<Control-equal>", lambda event: self.zoom_by(1.25))
+        self.root.bind("<Control-minus>", lambda event: self.zoom_by(0.8))
+        self.root.bind("<Control-0>", lambda event: self.actual_size())
+        self.root.bind("<Control-f>", lambda event: self.fit_image())
+        self.root.bind("<Control-F>", lambda event: self.fit_image())
+        self.root.bind("<Escape>", lambda event: self.on_close())
+
+    def image_path(self, item):
+        return os.path.join(self.raw_folder, item["relative_path"])
+
+    def set_status(self, text):
+        self.status_label.config(text=text)
+
+    def update_summary(self):
+        status_counts = {}
+        total_boxes = 0
+        for item in self.items:
+            status = item.get("status", "unlabeled")
+            status_counts[status] = status_counts.get(status, 0) + 1
+            total_boxes += len(item.get("boxes", []))
+        self.summary_label.config(
+            text=(
+                f"Selected: {len(self.items)}\n"
+                f"Annotated: {status_counts.get('annotated', 0)}\n"
+                f"Skipped: {status_counts.get('skipped', 0)}\n"
+                f"Rejected: {status_counts.get('rejected', 0)}\n"
+                f"Total boxes: {total_boxes}"
+            )
+        )
+
+    def load_image_async(self, index):
+        if index < 0 or index >= len(self.items):
+            return
+        self.save()
+        self.current_index = index
+        self.loading_index = index
+        self.current_item = self.items[index]
+        self.current_image = None
+        self.canvas.delete("all")
+        self.set_status("Loading image...")
+        self.update_info_panel()
+        self.image_load_future = self.executor.submit(
+            read_image_unicode,
+            self.image_path(self.current_item)
+        )
+        self.root.after(50, self.check_image_load)
+
+    def check_image_load(self):
+        if self.image_load_future is None:
+            return
+        if not self.image_load_future.done():
+            self.root.after(50, self.check_image_load)
+            return
+        image = self.image_load_future.result()
+        self.image_load_future = None
+        if self.loading_index != self.current_index:
+            return
+        if image is None:
+            self.current_item["status"] = "rejected"
+            self.current_item["notes"] = "unreadable_image"
+            self.set_status("Image is unreadable.")
+            self.save()
+            return
+        self.current_image = image
+        height, width = image.shape[:2]
+        self.current_item["width"] = width
+        self.current_item["height"] = height
+        self.set_status("Ready")
+        self.render_image()
+        self.update_info_panel()
+
+    def on_canvas_resize(self, event):
+        del event
+        if self.current_image is not None and self.fit_to_window:
+            self.render_image()
+
+    def get_canvas_fit_size(self):
+        return (
+            max(100, min(self.canvas.winfo_width(), self.display_max_width)),
+            max(100, min(self.canvas.winfo_height(), self.display_max_height)),
+        )
+
+    def calculate_fit_scale(self):
+        if self.current_image is None:
+            return 1.0
+        image_height, image_width = self.current_image.shape[:2]
+        canvas_width, canvas_height = self.get_canvas_fit_size()
+        return min(
+            canvas_width / max(image_width, 1),
+            canvas_height / max(image_height, 1),
+            1.0
+        )
+
+    def render_image(self):
+        if self.current_image is None:
+            return
+        image_height, image_width = self.current_image.shape[:2]
+        if self.fit_to_window:
+            self.display_scale = self.calculate_fit_scale()
+        display_width = max(1, int(round(image_width * self.display_scale)))
+        display_height = max(1, int(round(image_height * self.display_scale)))
+        if abs(self.display_scale - 1.0) < 0.001:
+            display_image = self.current_image
+        else:
+            interpolation = (
+                cv2.INTER_AREA
+                if self.display_scale < 1.0
+                else cv2.INTER_CUBIC
+            )
+            display_image = cv2.resize(
+                self.current_image,
+                (display_width, display_height),
+                interpolation=interpolation
+            )
+        success, buffer = cv2.imencode(".png", display_image)
+        if not success:
+            messagebox.showerror("Error", "Could not render image.")
+            return
+        data = base64.b64encode(buffer).decode("ascii")
+        self.photo_image = tk.PhotoImage(data=data)
+        self.canvas.delete("all")
+        self.canvas.create_image(0, 0, anchor="nw", image=self.photo_image)
+        self.canvas.config(scrollregion=(0, 0, display_width, display_height))
+        self.draw_boxes()
+        self.update_info_panel()
+
+    def actual_size(self):
+        if self.current_image is None:
+            return
+        self.fit_to_window = False
+        self.display_scale = 1.0
+        self.render_image()
+
+    def fit_image(self):
+        if self.current_image is None:
+            return
+        self.fit_to_window = True
+        self.display_scale = self.calculate_fit_scale()
+        self.render_image()
+
+    def zoom_by(self, factor):
+        if self.current_image is None:
+            return
+        old_scale = self.display_scale
+        center_x = self.canvas.canvasx(self.canvas.winfo_width() / 2)
+        center_y = self.canvas.canvasy(self.canvas.winfo_height() / 2)
+        original_center_x = center_x / max(old_scale, 0.001)
+        original_center_y = center_y / max(old_scale, 0.001)
+        self.fit_to_window = False
+        self.display_scale = min(4.0, max(0.1, self.display_scale * factor))
+        self.render_image()
+        self.center_canvas_on_original_point(original_center_x, original_center_y)
+
+    def center_canvas_on_original_point(self, original_x, original_y):
+        if self.current_image is None:
+            return
+        image_height, image_width = self.current_image.shape[:2]
+        display_width = max(1, int(round(image_width * self.display_scale)))
+        display_height = max(1, int(round(image_height * self.display_scale)))
+        target_x = original_x * self.display_scale
+        target_y = original_y * self.display_scale
+        x_fraction = (target_x - (self.canvas.winfo_width() / 2)) / display_width
+        y_fraction = (target_y - (self.canvas.winfo_height() / 2)) / display_height
+        self.canvas.xview_moveto(min(1.0, max(0.0, x_fraction)))
+        self.canvas.yview_moveto(min(1.0, max(0.0, y_fraction)))
+
+    def on_mouse_wheel(self, event):
+        if event.state & 0x0004:
+            if event.delta > 0:
+                self.zoom_by(1.25)
+            else:
+                self.zoom_by(0.8)
+            return "break"
+        self.canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        return "break"
+
+    def draw_boxes(self):
+        for index, box in enumerate(self.current_item.get("boxes", []), 1):
+            x = box["x"] * self.display_scale
+            y = box["y"] * self.display_scale
+            w = box["width"] * self.display_scale
+            h = box["height"] * self.display_scale
+            self.canvas.create_rectangle(
+                x, y, x + w, y + h, outline="#00ff66", width=2
+            )
+            self.canvas.create_text(
+                x + 4, y + 12, text=str(index), fill="#00ff66", anchor="w"
+            )
+        self.refresh_box_list()
+
+    def refresh_box_list(self):
+        self.box_list.delete(0, tk.END)
+        if not self.current_item:
+            return
+        for index, box in enumerate(self.current_item.get("boxes", []), 1):
+            self.box_list.insert(
+                tk.END,
+                f"{index}: x={box['x']}, y={box['y']}, "
+                f"w={box['width']}, h={box['height']}"
+            )
+
+    def update_info_panel(self):
+        if not self.current_item:
+            return
+        self.progress_label.config(text=f"{self.current_index + 1}/{len(self.items)}")
+        self.path_label.config(text=self.current_item.get("relative_path", ""))
+        self.dimension_label.config(
+            text=(
+                f"{self.current_item.get('width')} x "
+                f"{self.current_item.get('height')} | "
+                f"zoom: {self.display_scale * 100:.0f}% | "
+                f"status: {self.current_item.get('status')}"
+            )
+        )
+        self.refresh_box_list()
+        self.update_summary()
+
+    def canvas_to_original_box(self, x0, y0, x1, y1):
+        display_x = max(0, min(x0, x1))
+        display_y = max(0, min(y0, y1))
+        display_w = abs(x1 - x0)
+        display_h = abs(y1 - y0)
+        if display_w < 5 or display_h < 5:
+            return None
+        image_width = self.current_item.get("width")
+        image_height = self.current_item.get("height")
+        x = int(round(display_x / self.display_scale))
+        y = int(round(display_y / self.display_scale))
+        w = int(round(display_w / self.display_scale))
+        h = int(round(display_h / self.display_scale))
+        x = max(0, min(x, image_width - 1))
+        y = max(0, min(y, image_height - 1))
+        w = max(1, min(w, image_width - x))
+        h = max(1, min(h, image_height - y))
+        return x, y, w, h
+
+    def on_mouse_down(self, event):
+        if self.current_image is None:
+            return
+        self.drag_start = (
+            self.canvas.canvasx(event.x),
+            self.canvas.canvasy(event.y)
+        )
+        if self.preview_rect is not None:
+            self.canvas.delete(self.preview_rect)
+            self.preview_rect = None
+
+    def on_mouse_drag(self, event):
+        if self.drag_start is None:
+            return
+        x0, y0 = self.drag_start
+        current_x = self.canvas.canvasx(event.x)
+        current_y = self.canvas.canvasy(event.y)
+        if self.preview_rect is not None:
+            self.canvas.delete(self.preview_rect)
+        self.preview_rect = self.canvas.create_rectangle(
+            x0, y0, current_x, current_y,
+            outline="#ffd400",
+            width=2,
+            dash=(4, 2)
+        )
+
+    def on_mouse_up(self, event):
+        if self.drag_start is None:
+            return
+        x0, y0 = self.drag_start
+        self.drag_start = None
+        if self.preview_rect is not None:
+            self.canvas.delete(self.preview_rect)
+            self.preview_rect = None
+        current_x = self.canvas.canvasx(event.x)
+        current_y = self.canvas.canvasy(event.y)
+        original_box = self.canvas_to_original_box(
+            x0,
+            y0,
+            current_x,
+            current_y
+        )
+        if original_box is None:
+            return
+        box = box_to_json(
+            original_box,
+            self.current_item["width"],
+            self.current_item["height"]
+        )
+        self.current_item.setdefault("boxes", []).append(box)
+        self.current_item["status"] = "annotated"
+        self.render_image()
+        self.update_info_panel()
+
+    def save(self):
+        save_annotations(
+            self.items,
+            self.output_dir,
+            self.raw_folder,
+            self.sample_ratio,
+            self.seed
+        )
+        self.update_summary()
+
+    def next_image(self):
+        if self.current_index + 1 < len(self.items):
+            self.load_image_async(self.current_index + 1)
+
+    def previous_image(self):
+        if self.current_index - 1 >= 0:
+            self.load_image_async(self.current_index - 1)
+
+    def undo_box(self):
+        boxes = self.current_item.get("boxes", []) if self.current_item else []
+        if boxes:
+            boxes.pop()
+        if self.current_item and not boxes and self.current_item.get("status") == "annotated":
+            self.current_item["status"] = "unlabeled"
+        self.render_image()
+        self.update_info_panel()
+
+    def clear_boxes(self):
+        if not self.current_item:
+            return
+        self.current_item["boxes"] = []
+        self.current_item["status"] = "unlabeled"
+        self.render_image()
+        self.update_info_panel()
+
+    def skip_image(self):
+        if self.current_item:
+            self.current_item["status"] = "skipped"
+            self.save()
+            self.next_image()
+
+    def reject_image(self):
+        if self.current_item:
+            self.current_item["status"] = "rejected"
+            self.save()
+            self.next_image()
+
+    def on_close(self):
+        self.save()
+        self.executor.shutdown(wait=False, cancel_futures=True)
+        self.root.destroy()
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Tkinter GUI for Phase-1 light text-region annotation"
+    )
+    parser.add_argument("--raw-folder", default=RAW_FOLDER)
+    parser.add_argument("--output-dir", default=OUTPUT_ANNOTATION_DIR)
+    parser.add_argument("--sample-ratio", type=float, default=DEFAULT_SAMPLE_RATIO)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--display-max-width", type=int, default=DEFAULT_DISPLAY_MAX_WIDTH)
+    parser.add_argument("--display-max-height", type=int, default=DEFAULT_DISPLAY_MAX_HEIGHT)
+    parser.add_argument(
+        "--initial-zoom",
+        choices=("actual", "fit"),
+        default="actual",
+        help="Use actual size by default for sharper scanned text"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Prepare annotation files without opening the GUI"
+    )
+    return parser.parse_args()
+
+
+def main():
+    args = parse_args()
+    items, image_files = prepare_items(
+        args.raw_folder,
+        args.output_dir,
+        args.sample_ratio,
+        args.seed
+    )
+    print(f"Found {len(image_files)} images")
+    print(f"Selected {len(items)} images for light annotation")
+    if args.dry_run:
+        paths = save_annotations(
+            items,
+            args.output_dir,
+            args.raw_folder,
+            args.sample_ratio,
+            args.seed
+        )
+        print("Dry run complete.")
+        print("JSON:", paths[0])
+        print("CSV:", paths[1])
+        print("Summary:", paths[2])
+        return
+    root = tk.Tk()
+    root.geometry("1280x860")
+    TextRegionAnnotationGUI(
+        root,
+        items,
+        args.raw_folder,
+        args.output_dir,
+        args.sample_ratio,
+        args.seed,
+        args.display_max_width,
+        args.display_max_height,
+        args.initial_zoom
+    )
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

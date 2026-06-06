@@ -1,0 +1,9 @@
+{
+    "total_selected_images": 70,
+    "annotated_images": 0,
+    "total_boxes": 0,
+    "status_distribution": {
+        "unlabeled": 70
+    },
+    "mean_boxes_per_annotated_image": 0
+}

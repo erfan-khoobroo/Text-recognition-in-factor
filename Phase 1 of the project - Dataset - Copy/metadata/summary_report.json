@@ -1,0 +1,46 @@
+{
+    "total_images": 352,
+    "capture_device_distribution": {
+        "scanner": 352
+    },
+    "lighting_distribution": {
+        "bright": 352
+    },
+    "blur_distribution": {
+        "sharp": 351,
+        "semi_blur": 1
+    },
+    "noise_distribution": {
+        "medium_noise": 208,
+        "low_noise": 129,
+        "high_noise": 15
+    },
+    "skew_distribution": {
+        "0_5": 352
+    },
+    "capture_angle_distribution": {
+        "0_5": 352
+    },
+    "capture_angle_axis_distribution": {
+        "none": 352
+    },
+    "document_detection_method_distribution": {
+        "scan_like_device_metadata": 352
+    },
+    "quality_status_distribution": {
+        "usable": 337,
+        "review_required": 15
+    },
+    "usable_distribution": {
+        "1": 337,
+        "0": 15
+    },
+    "failure_reason_distribution": {
+        "": 352
+    },
+    "processing_time_ms": {
+        "min": 90.89,
+        "mean": 163.94,
+        "max": 319.68
+    }
+}
