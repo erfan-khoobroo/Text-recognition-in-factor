@@ -62,7 +62,7 @@ def get_all_images(folder):
     image_files = []
 
     for path in Path(folder).rglob("*"):
-        if path.suffix.lower() in SUPPORTED_EXTENSIONS:
+        if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS:
             image_files.append(str(path))
 
     image_files.sort(key=lambda item: normalize_path(item).lower())
@@ -72,9 +72,17 @@ def get_all_images(folder):
 
 def get_group_name(path):
     path_obj = Path(path)
+    parent_parts = list(path_obj.parent.parts)
 
-    if len(path_obj.parts) >= 2:
-        return path_obj.parent.name
+    if len(parent_parts) >= 2:
+        # Keep capture device and text type balanced separately.
+        # Examples: Mobile/Typed, Mobile/Handwritten, scan/Typed.
+        return normalize_path(
+            Path(parent_parts[-2]) / parent_parts[-1]
+        )
+
+    if parent_parts:
+        return parent_parts[-1]
 
     return "ungrouped"
 
@@ -86,12 +94,54 @@ def stable_image_id(relative_path):
 
 
 def read_image_unicode(path):
+    """Read images from Persian/Unicode Windows paths.
+
+    cv2.imread can fail on Persian filenames. np.fromfile + imdecode keeps
+    path handling in Python and works with the dataset's Persian digits.
+    """
     data = np.fromfile(path, dtype=np.uint8)
 
     if data.size == 0:
         return None
 
     return cv2.imdecode(data, cv2.IMREAD_COLOR)
+
+
+def raw_image_metadata(image):
+    height, width = image.shape[:2]
+
+    return {
+        "mode": "raw_image",
+        "image_saved": 0,
+        "source_width": width,
+        "source_height": height,
+        "normalized_width": width,
+        "normalized_height": height,
+        "perspective_applied": 0,
+        "deskew_applied": 0,
+    }
+
+
+def load_image_for_labeling(path, normalize_before_labeling=False):
+    """Load image and optionally normalize it only in memory.
+
+    اگر normalize_before_labeling فعال باشد، تصویر فقط در حافظه اصلاح می‌شود
+    و هیچ فایل تصویری جدیدی ذخیره نمی‌شود.
+    """
+    image = read_image_unicode(path)
+
+    if image is None:
+        return None, None
+
+    if not normalize_before_labeling:
+        return image, raw_image_metadata(image)
+
+    from annotation_image_normalizer import normalize_image_for_labeling
+
+    return normalize_image_for_labeling(
+        image,
+        image_path=path
+    )
 
 
 def resize_for_display(image, max_width, max_height):
@@ -190,6 +240,7 @@ def build_item(path, raw_folder):
         "image_id": stable_image_id(relative_path),
         "file_name": os.path.basename(path),
         "relative_path": relative_path,
+        "group_name": get_group_name(path),
         "width": width,
         "height": height,
         "status": "unlabeled",
@@ -221,11 +272,49 @@ def merge_existing_items(items, existing_data):
         existing_item = existing_by_path.get(item["relative_path"])
 
         if existing_item:
+            # Preserve existing boxes/status while adding newer metadata fields.
+            # This lets old annotation files survive dataset growth.
+            for key, value in item.items():
+                existing_item.setdefault(key, value)
             merged.append(existing_item)
         else:
             merged.append(item)
 
     return merged
+
+
+def build_items_from_selection(selection_json, raw_folder):
+    """Build annotation items from a fixed selection JSON.
+
+    This is optional and prevents re-sampling when a fixed Phase-1 sample
+    already exists.
+
+    ساخت آیتم‌های لیبل‌گذاری از لیست ثابت تصاویر انتخاب‌شده.
+    """
+    selection_data = load_annotation_file(selection_json)
+
+    if not selection_data:
+        raise FileNotFoundError(
+            f"Selection JSON not found or empty: {selection_json}"
+        )
+
+    items = []
+    image_files = []
+
+    for selected_item in selection_data.get("items", []):
+        relative_path = selected_item.get("relative_path")
+
+        if not relative_path:
+            continue
+
+        image_path = os.path.join(
+            raw_folder,
+            relative_path.replace("/", os.sep)
+        )
+        image_files.append(image_path)
+        items.append(build_item(image_path, raw_folder))
+
+    return items, image_files
 
 
 def box_to_json(box, image_width, image_height):
@@ -246,11 +335,14 @@ def box_to_json(box, image_width, image_height):
 
 def create_summary(items):
     status_counts = {}
+    group_counts = {}
     total_boxes = 0
 
     for item in items:
         status = item.get("status", "unlabeled")
+        group_name = item.get("group_name", "ungrouped")
         status_counts[status] = status_counts.get(status, 0) + 1
+        group_counts[group_name] = group_counts.get(group_name, 0) + 1
         total_boxes += len(item.get("boxes", []))
 
     annotated_count = status_counts.get("annotated", 0)
@@ -259,6 +351,7 @@ def create_summary(items):
         "total_selected_images": len(items),
         "annotated_images": annotated_count,
         "total_boxes": total_boxes,
+        "selected_group_distribution": group_counts,
         "status_distribution": status_counts,
         "mean_boxes_per_annotated_image": round(
             total_boxes / annotated_count,
@@ -267,7 +360,27 @@ def create_summary(items):
     }
 
 
-def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
+def normalization_csv_values(item):
+    metadata = item.get("normalization") or {}
+
+    return [
+        metadata.get("mode", "raw_image"),
+        metadata.get("image_saved", 0),
+        metadata.get("perspective_applied", 0),
+        metadata.get("deskew_applied", 0),
+        metadata.get("skew_before", ""),
+        metadata.get("skew_after", "")
+    ]
+
+
+def save_annotations(
+        items,
+        output_dir,
+        raw_folder,
+        sample_ratio,
+        seed,
+        normalize_before_labeling=False
+):
     ensure_output_dir(output_dir)
 
     summary = create_summary(items)
@@ -282,6 +395,15 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
         "raw_folder": normalize_path(raw_folder),
         "sample_ratio": sample_ratio,
         "seed": seed,
+        "image_processing": {
+            "normalize_before_labeling": bool(normalize_before_labeling),
+            "corrected_image_saved": False,
+            "box_coordinate_space": (
+                "in_memory_normalized_image"
+                if normalize_before_labeling
+                else "raw_image"
+            )
+        },
         "label_schema": {
             "label": "text_region",
             "description": (
@@ -308,10 +430,17 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
             [
                 "image_id",
                 "relative_path",
+                "group_name",
                 "file_name",
                 "image_width",
                 "image_height",
                 "status",
+                "normalization_mode",
+                "normalized_image_saved",
+                "perspective_applied",
+                "deskew_applied",
+                "skew_before",
+                "skew_after",
                 "box_index",
                 "label",
                 "x",
@@ -329,14 +458,18 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
             boxes = item.get("boxes", [])
 
             if not boxes:
+                base_row = [
+                    item.get("image_id"),
+                    item.get("relative_path"),
+                    item.get("group_name"),
+                    item.get("file_name"),
+                    item.get("width"),
+                    item.get("height"),
+                    item.get("status"),
+                ] + normalization_csv_values(item)
+
                 writer.writerow(
-                    [
-                        item.get("image_id"),
-                        item.get("relative_path"),
-                        item.get("file_name"),
-                        item.get("width"),
-                        item.get("height"),
-                        item.get("status"),
+                    base_row + [
                         "",
                         "",
                         "",
@@ -352,14 +485,18 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
                 continue
 
             for index, box in enumerate(boxes, start=1):
+                base_row = [
+                    item.get("image_id"),
+                    item.get("relative_path"),
+                    item.get("group_name"),
+                    item.get("file_name"),
+                    item.get("width"),
+                    item.get("height"),
+                    item.get("status"),
+                ] + normalization_csv_values(item)
+
                 writer.writerow(
-                    [
-                        item.get("image_id"),
-                        item.get("relative_path"),
-                        item.get("file_name"),
-                        item.get("width"),
-                        item.get("height"),
-                        item.get("status"),
+                    base_row + [
                         index,
                         box.get("label"),
                         box.get("x"),
@@ -393,7 +530,8 @@ class LightTextAnnotator:
             sample_ratio,
             seed,
             display_max_width,
-            display_max_height
+            display_max_height,
+            normalize_before_labeling=False
     ):
         self.items = items
         self.raw_folder = raw_folder
@@ -402,6 +540,7 @@ class LightTextAnnotator:
         self.seed = seed
         self.display_max_width = display_max_width
         self.display_max_height = display_max_height
+        self.normalize_before_labeling = normalize_before_labeling
         self.current_index = 0
         self.current_item = None
         self.current_image = None
@@ -523,8 +662,10 @@ class LightTextAnnotator:
 
     def load_current_image(self):
         self.current_item = self.items[self.current_index]
-        image = read_image_unicode(
-            self.image_path(self.current_item)
+        image_path = self.image_path(self.current_item)
+        image, normalization_metadata = load_image_for_labeling(
+            image_path,
+            self.normalize_before_labeling
         )
 
         if image is None:
@@ -533,16 +674,16 @@ class LightTextAnnotator:
             return False
 
         self.current_image = image
+        self.current_item["normalization"] = normalization_metadata
         self.display_image, self.display_scale = resize_for_display(
             image,
             self.display_max_width,
             self.display_max_height
         )
 
-        if self.current_item.get("width") is None:
-            h, w = image.shape[:2]
-            self.current_item["width"] = w
-            self.current_item["height"] = h
+        h, w = image.shape[:2]
+        self.current_item["width"] = w
+        self.current_item["height"] = h
 
         return True
 
@@ -552,7 +693,8 @@ class LightTextAnnotator:
             self.output_dir,
             self.raw_folder,
             self.sample_ratio,
-            self.seed
+            self.seed,
+            self.normalize_before_labeling
         )
 
     def run(self):
@@ -617,24 +759,39 @@ class LightTextAnnotator:
         cv2.destroyAllWindows()
 
 
-def prepare_items(raw_folder, output_dir, sample_ratio, seed):
-    image_files = get_all_images(raw_folder)
-    selected_files = balanced_sample(
-        image_files,
+def prepare_items(
+        raw_folder,
+        output_dir,
         sample_ratio,
-        seed
-    )
+        seed,
+        selection_json=None
+):
+    if selection_json:
+        items, image_files = build_items_from_selection(
+            selection_json,
+            raw_folder
+        )
+    else:
+        image_files = get_all_images(raw_folder)
+        selected_files = balanced_sample(
+            image_files,
+            sample_ratio,
+            seed
+        )
 
-    items = [
-        build_item(path, raw_folder)
-        for path in selected_files
-    ]
+        items = [
+            build_item(path, raw_folder)
+            for path in selected_files
+        ]
 
     existing_path = os.path.join(
         output_dir,
         ANNOTATION_JSON
     )
-    existing_data = load_annotation_file(existing_path)
+    existing_data = None
+
+    if not selection_json or normalize_path(existing_path) != normalize_path(selection_json):
+        existing_data = load_annotation_file(existing_path)
 
     return merge_existing_items(items, existing_data), image_files
 
@@ -650,6 +807,14 @@ def parse_args():
     parser.add_argument(
         "--output-dir",
         default=OUTPUT_ANNOTATION_DIR
+    )
+    parser.add_argument(
+        "--selection-json",
+        default=None,
+        help=(
+            "Optional existing light_text_regions.json. When set, the tool "
+            "uses that fixed image list instead of sampling again."
+        )
     )
     parser.add_argument(
         "--sample-ratio",
@@ -672,6 +837,14 @@ def parse_args():
         default=DEFAULT_DISPLAY_MAX_HEIGHT
     )
     parser.add_argument(
+        "--normalize-before-labeling",
+        action="store_true",
+        help=(
+            "Normalize perspective/skew in memory before labeling. "
+            "No corrected image file is saved."
+        )
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Create/update annotation files without opening the GUI"
@@ -689,12 +862,20 @@ def main():
         args.raw_folder,
         args.output_dir,
         args.sample_ratio,
-        args.seed
+        args.seed,
+        args.selection_json
     )
 
     print(f"Found {len(image_files)} images")
     print(f"Selected {len(items)} images for light annotation")
     print(f"Sample ratio: {args.sample_ratio}")
+
+    if not image_files:
+        print(
+            "No images found in the selected folder. "
+            "Check --raw-folder and try again."
+        )
+        return
 
     if args.dry_run:
         paths = save_annotations(
@@ -702,7 +883,8 @@ def main():
             args.output_dir,
             args.raw_folder,
             args.sample_ratio,
-            args.seed
+            args.seed,
+            args.normalize_before_labeling
         )
         print("Dry run complete.")
         print("JSON:", paths[0])
@@ -717,7 +899,8 @@ def main():
         args.sample_ratio,
         args.seed,
         args.display_max_width,
-        args.display_max_height
+        args.display_max_height,
+        args.normalize_before_labeling
     )
     annotator.run()
 

@@ -24,8 +24,8 @@ from light_text_annotator import (
     OUTPUT_ANNOTATION_DIR,
     RAW_FOLDER,
     box_to_json,
+    load_image_for_labeling,
     prepare_items,
-    read_image_unicode,
     save_annotations,
 )
 
@@ -41,7 +41,8 @@ class TextRegionAnnotationGUI:
             seed,
             display_max_width,
             display_max_height,
-            initial_zoom
+            initial_zoom,
+            normalize_before_labeling=False
     ):
         self.root = root
         self.items = items
@@ -51,6 +52,7 @@ class TextRegionAnnotationGUI:
         self.seed = seed
         self.display_max_width = display_max_width
         self.display_max_height = display_max_height
+        self.normalize_before_labeling = normalize_before_labeling
         self.fit_to_window = initial_zoom == "fit"
 
         self.executor = ThreadPoolExecutor(max_workers=2)
@@ -276,8 +278,9 @@ class TextRegionAnnotationGUI:
 
         image_path = self.image_path(self.current_item)
         self.image_load_future = self.executor.submit(
-            read_image_unicode,
-            image_path
+            load_image_for_labeling,
+            image_path,
+            self.normalize_before_labeling
         )
         self.root.after(50, self.check_image_load)
 
@@ -289,7 +292,7 @@ class TextRegionAnnotationGUI:
             self.root.after(50, self.check_image_load)
             return
 
-        image = self.image_load_future.result()
+        image, normalization_metadata = self.image_load_future.result()
         self.image_load_future = None
 
         if self.loading_index != self.current_index:
@@ -303,10 +306,14 @@ class TextRegionAnnotationGUI:
             return
 
         self.current_image = image
+        self.current_item["normalization"] = normalization_metadata
         height, width = image.shape[:2]
         self.current_item["width"] = width
         self.current_item["height"] = height
-        self.set_status("Ready")
+        if self.normalize_before_labeling:
+            self.set_status("Ready - normalized in memory")
+        else:
+            self.set_status("Ready")
         self.render_image()
         self.update_info_panel()
 
@@ -511,6 +518,13 @@ class TextRegionAnnotationGUI:
         if not self.current_item:
             return
 
+        normalization = self.current_item.get("normalization") or {}
+        view_mode = (
+            "normalized"
+            if normalization.get("mode") == "in_memory_before_labeling"
+            else "raw"
+        )
+
         self.progress_label.config(
             text=f"{self.current_index + 1}/{len(self.items)}"
         )
@@ -522,7 +536,8 @@ class TextRegionAnnotationGUI:
                 f"{self.current_item.get('width')} x "
                 f"{self.current_item.get('height')} | "
                 f"zoom: {self.display_scale * 100:.0f}% | "
-                f"status: {self.current_item.get('status')}"
+                f"status: {self.current_item.get('status')} | "
+                f"view: {view_mode}"
             )
         )
         self.refresh_box_list()
@@ -628,7 +643,8 @@ class TextRegionAnnotationGUI:
             self.output_dir,
             self.raw_folder,
             self.sample_ratio,
-            self.seed
+            self.seed,
+            self.normalize_before_labeling
         )
         self.update_summary()
 
@@ -693,6 +709,14 @@ def parse_args():
     parser.add_argument("--raw-folder", default=RAW_FOLDER)
     parser.add_argument("--output-dir", default=OUTPUT_ANNOTATION_DIR)
     parser.add_argument(
+        "--selection-json",
+        default=None,
+        help=(
+            "Optional existing light_text_regions.json. When set, the GUI "
+            "uses that fixed image list instead of sampling again."
+        )
+    )
+    parser.add_argument(
         "--sample-ratio",
         type=float,
         default=DEFAULT_SAMPLE_RATIO
@@ -715,6 +739,14 @@ def parse_args():
         help="Use actual size by default for sharper scanned text"
     )
     parser.add_argument(
+        "--normalize-before-labeling",
+        action="store_true",
+        help=(
+            "Normalize perspective/skew in memory before labeling. "
+            "No corrected image file is saved."
+        )
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Prepare annotation files without opening the GUI"
@@ -730,11 +762,19 @@ def main():
         args.raw_folder,
         args.output_dir,
         args.sample_ratio,
-        args.seed
+        args.seed,
+        args.selection_json
     )
 
     print(f"Found {len(image_files)} images")
     print(f"Selected {len(items)} images for light annotation")
+
+    if not image_files:
+        print(
+            "No images found in the selected folder. "
+            "Check --raw-folder and try again."
+        )
+        return
 
     if args.dry_run:
         paths = save_annotations(
@@ -742,7 +782,8 @@ def main():
             args.output_dir,
             args.raw_folder,
             args.sample_ratio,
-            args.seed
+            args.seed,
+            args.normalize_before_labeling
         )
         print("Dry run complete.")
         print("JSON:", paths[0])
@@ -761,7 +802,8 @@ def main():
         args.seed,
         args.display_max_width,
         args.display_max_height,
-        args.initial_zoom
+        args.initial_zoom,
+        args.normalize_before_labeling
     )
     root.mainloop()
 

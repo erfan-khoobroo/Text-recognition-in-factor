@@ -1,46 +1,111 @@
 {
-    "total_images": 352,
+    "total_images": 1717,
+    "csv_column_descriptions": {
+        "quality_status": "usable, review_required, or rejected",
+        "quality_flags": "Pipe-separated quality warnings such as high_noise or high_skew",
+        "usable": "1 for usable/review_required, 0 only for rejected",
+        "failure_reason": "Empty for processed images; set when reading or processing fails",
+        "capture_angle_estimate": "Perspective distortion proxy, not a calibrated physical angle",
+        "analysis_resolution": "Resolution used for analysis after safe downscaling"
+    },
+    "quality_status_descriptions": {
+        "usable": "Clean enough for Phase-1 analysis without manual review.",
+        "review_required": "Usable, but marked for quality review or preprocessing.",
+        "rejected": "Not usable for Phase-1 analysis without replacement or repair."
+    },
+    "usable_policy": "usable=1 for usable and review_required; usable=0 only for rejected",
     "capture_device_distribution": {
+        "mobile": 1365,
         "scanner": 352
     },
     "lighting_distribution": {
-        "bright": 352
+        "normal": 522,
+        "bright": 508,
+        "dark": 404,
+        "uneven": 283
     },
     "blur_distribution": {
-        "sharp": 351,
-        "semi_blur": 1
+        "sharp": 1569,
+        "semi_blur": 93,
+        "blurred": 55
     },
     "noise_distribution": {
-        "medium_noise": 208,
-        "low_noise": 129,
-        "high_noise": 15
+        "medium_noise": 889,
+        "high_noise": 443,
+        "low_noise": 385
     },
     "skew_distribution": {
-        "0_5": 352
+        "0_5": 1138,
+        "5_15": 324,
+        "15_25": 177,
+        "gt_25": 78
     },
     "capture_angle_distribution": {
-        "0_5": 352
+        "0_5": 993,
+        "gt_25": 499,
+        "15_25": 197,
+        "5_15": 28
     },
     "capture_angle_axis_distribution": {
-        "none": 352
+        "none": 993,
+        "horizontal_tilt": 455,
+        "vertical_tilt": 269
     },
     "document_detection_method_distribution": {
+        "contour": 724,
+        "scan_like": 641,
         "scan_like_device_metadata": 352
     },
     "quality_status_distribution": {
-        "usable": 337,
-        "review_required": 15
+        "review_required": 988,
+        "usable": 704,
+        "rejected": 25
+    },
+    "quality_flags_distribution": {
+        "none": 704,
+        "high_capture_angle": 142,
+        "high_noise|lighting_dark": 138,
+        "lighting_uneven|high_capture_angle": 81,
+        "lighting_uneven": 74,
+        "lighting_dark": 64,
+        "high_noise|lighting_dark|high_capture_angle": 62,
+        "high_noise": 54,
+        "high_skew|high_capture_angle": 49,
+        "lighting_uneven|high_skew|high_capture_angle": 46,
+        "lighting_uneven|high_skew": 36,
+        "high_noise|lighting_dark|high_skew": 34,
+        "high_noise|high_capture_angle": 29,
+        "high_noise|lighting_dark|high_skew|high_capture_angle": 24,
+        "high_noise|lighting_uneven|high_capture_angle": 24,
+        "high_skew": 22,
+        "blurred|high_noise|lighting_dark": 19,
+        "blurred|lighting_dark": 18,
+        "high_noise|high_skew|high_capture_angle": 15,
+        "lighting_dark|high_capture_angle": 11,
+        "high_noise|lighting_uneven": 11,
+        "severe_noise|lighting_dark": 9,
+        "high_noise|lighting_uneven|high_skew|high_capture_angle": 9,
+        "lighting_dark|high_skew": 8,
+        "severe_blur|lighting_dark": 7,
+        "blurred": 7,
+        "high_noise|high_skew": 6,
+        "severe_noise|lighting_dark|high_capture_angle": 4,
+        "lighting_dark|high_skew|high_capture_angle": 3,
+        "severe_blur|high_noise|lighting_dark": 2,
+        "high_noise|lighting_uneven|high_skew": 2,
+        "severe_blur": 2,
+        "severe_noise|lighting_dark|high_skew": 1
     },
     "usable_distribution": {
-        "1": 337,
-        "0": 15
+        "1": 1692,
+        "0": 25
     },
     "failure_reason_distribution": {
-        "": 352
+        "none": 1717
     },
     "processing_time_ms": {
-        "min": 79.39,
-        "mean": 182.02,
-        "max": 301.66
+        "min": 65.93,
+        "mean": 162.94,
+        "max": 294.74
     }
 }

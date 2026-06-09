@@ -16,6 +16,19 @@ Features:
 - Histogram reports
 - JSON summary report
 - Error handling + logging
+
+فارسی:
+- پیمایش بازگشتی پوشه تصاویر خام و خواندن امن مسیرهای فارسی/یونیکد
+- استخراج شاخص‌های روشنایی، تاری، نویز، زاویه کجی و زاویه ثبت تصویر
+- تولید خروجی CSV، گزارش خلاصه JSON و نمودارهای هیستوگرام
+
+Important policy / سیاست مهم:
+- review_required means the image needs review or preprocessing, but it is
+  still usable for Phase-1 analysis.
+- وضعیت review_required یعنی تصویر نیاز به بازبینی یا پیش‌پردازش دارد،
+  اما همچنان برای تحلیل فاز یک قابل استفاده است.
+- Only rejected images are counted as unusable.
+- فقط تصاویر rejected غیرقابل استفاده حساب می‌شوند.
 ============================================================
 dataset_analyzer.py
 آنالیزگر مجموعه داده فاز ۱ برای مطالعه امکان‌سنجی پیش‌پردازش فاکتور.
@@ -72,6 +85,49 @@ SUPPORTED_EXTENSIONS = {
 
 OUTPUT_METADATA_DIR = "metadata"
 OUTPUT_REPORTS_DIR = "reports"
+
+# Quality status labels used in CSV/JSON outputs.
+# لیبل‌های وضعیت کیفیت که در خروجی CSV/JSON استفاده می‌شوند.
+QUALITY_USABLE = "usable"
+QUALITY_REVIEW_REQUIRED = "review_required"
+QUALITY_REJECTED = "rejected"
+
+# review_required is intentionally usable. It means "needs attention",
+# not "throw away".
+# وضعیت review_required عمداً قابل استفاده است؛ یعنی نیازمند بازبینی،
+# نه دورریز.
+USABLE_QUALITY_STATUSES = {
+    QUALITY_USABLE,
+    QUALITY_REVIEW_REQUIRED
+}
+
+QUALITY_STATUS_DESCRIPTIONS = {
+    QUALITY_USABLE:
+        "Clean enough for Phase-1 analysis without manual review.",
+    QUALITY_REVIEW_REQUIRED:
+        "Usable, but marked for quality review or preprocessing.",
+    QUALITY_REJECTED:
+        "Not usable for Phase-1 analysis without replacement or repair."
+}
+
+# Main CSV column meanings. The full CSV is still kept flat so it can be
+# opened easily in Excel, pandas, or spreadsheet tools.
+# معنی ستون‌های اصلی CSV. خروجی عمداً تخت نگه داشته شده تا در Excel/pandas
+# به راحتی قابل استفاده باشد.
+CSV_COLUMN_DESCRIPTIONS = {
+    "quality_status":
+        "usable, review_required, or rejected",
+    "quality_flags":
+        "Pipe-separated quality warnings such as high_noise or high_skew",
+    "usable":
+        "1 for usable/review_required, 0 only for rejected",
+    "failure_reason":
+        "Empty for processed images; set when reading or processing fails",
+    "capture_angle_estimate":
+        "Perspective distortion proxy, not a calibrated physical angle",
+    "analysis_resolution":
+        "Resolution used for analysis after safe downscaling"
+}
 
 # Async/concurrent processing
 MAX_WORKERS = min(8, max(1, os.cpu_count() or 1))
@@ -172,16 +228,41 @@ def get_capture_device(path):
 
 
 def get_all_images(folder):
+    """Collect supported image files only.
+
+    فقط فایل‌های تصویری پشتیبانی‌شده را جمع‌آوری می‌کند.
+    """
     image_files = []
 
     for path in Path(folder).rglob("*"):
-        if path.suffix.lower() in SUPPORTED_EXTENSIONS:
+        if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS:
             image_files.append(str(path))
 
     return image_files
 
 
+def read_image_unicode(path):
+    """Read images from Unicode/Persian Windows paths.
+
+    OpenCV imread can fail on Persian filenames in Windows. np.fromfile plus
+    cv2.imdecode keeps the path handling in Python and avoids that issue.
+
+    خواندن تصویر از مسیرهای فارسی/یونیکد در ویندوز.
+    cv2.imread روی بعضی نام‌فایل‌های فارسی خطا می‌دهد؛ این روش امن‌تر است.
+    """
+    data = np.fromfile(path, dtype=np.uint8)
+
+    if data.size == 0:
+        return None
+
+    return cv2.imdecode(data, cv2.IMREAD_COLOR)
+
+
 def normalize_gray_for_analysis(gray):
+    """Resize only the analysis copy; original images stay untouched.
+
+    فقط نسخه تحلیلی تصویر resize می‌شود و فایل اصلی تغییر نمی‌کند.
+    """
     h, w = gray.shape
 
     if w >= h:
@@ -217,6 +298,10 @@ def normalize_gray_for_analysis(gray):
 # ==========================================================
 
 def estimate_brightness(gray):
+    """Label overall lighting from mean and standard deviation.
+
+    برچسب‌گذاری نور کلی تصویر با میانگین و انحراف معیار روشنایی.
+    """
 
     mean_val = float(np.mean(gray))
     std_val = float(np.std(gray))
@@ -235,6 +320,10 @@ def estimate_brightness(gray):
 
 
 def estimate_blur(gray):
+    """Estimate blur with variance of Laplacian.
+
+    تخمین تاری تصویر با واریانس لاپلاسین؛ مقدار کمتر یعنی تصویر تارتر است.
+    """
 
     score = float(
         cv2.Laplacian(
@@ -254,6 +343,10 @@ def estimate_blur(gray):
 
 
 def estimate_noise(gray):
+    """Estimate SNR from the residual after median denoising.
+
+    تخمین نسبت سیگنال به نویز باقیمانده پس از median denoising.
+    """
 
     denoised = cv2.medianBlur(gray, 5)
 
@@ -263,7 +356,7 @@ def estimate_noise(gray):
     )
 
     noise_std = np.std(residual)
-    signal_mean = np.mean(gray)
+    signal_mean = max(float(np.mean(gray)), 1e-6)
 
     # noinspection PyTypeChecker
     snr = float(
@@ -283,6 +376,11 @@ def estimate_noise(gray):
 
 
 def estimate_skew(gray):
+    """Estimate document/text skew angle using Hough line segments.
+
+    تخمین زاویه کجی متن/سند با خط‌های Hough. این مقدار برای deskew و
+    گزارش کیفیت استفاده می‌شود، نه حذف قطعی تصویر.
+    """
 
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
 
@@ -486,6 +584,11 @@ def is_document_quad_candidate(quad, image_width, image_height):
 
 
 def find_document_quad(gray):
+    """Find an approximate document quadrilateral for perspective analysis.
+
+    یافتن چهارضلعی تقریبی سند برای تحلیل پرسپکتیو. اگر سند پیدا نشود،
+    کل تصویر به عنوان محدوده سند در نظر گرفته می‌شود.
+    """
 
     original_h, original_w = gray.shape
     image_area = original_h * original_w
@@ -637,6 +740,13 @@ def scan_like_capture_features(detection_method):
 
 
 def estimate_capture_angle(gray, capture_device=None):
+    """Estimate perspective/capture angle from opposite document edges.
+
+    This is a proxy for perspective distortion, not a calibrated camera angle.
+
+    تخمین زاویه ثبت تصویر از اختلاف طول اضلاع مقابل سند. این عدد زاویه
+    فیزیکی دقیق دوربین نیست، بلکه شاخصی برای اعوجاج پرسپکتیو است.
+    """
 
     if capture_device == "scanner":
         return scan_like_capture_features(
@@ -720,14 +830,81 @@ def estimate_capture_angle(gray, capture_device=None):
 # REPORTS
 # ==========================================================
 
-def create_histogram(series, title, filename):
+def count_values(df, column, empty_label="none"):
+    """Count labels while keeping empty/failed values explicit.
+
+    شمارش لیبل‌ها با نگه داشتن مقدارهای خالی به صورت explicit.
+    """
+    if column not in df:
+        return {}
+
+    values = (
+        df[column]
+        .fillna(empty_label)
+        .replace("", empty_label)
+    )
+
+    return values.value_counts().to_dict()
+
+
+def numeric_stats(series):
+    """Return safe min/mean/max stats for numeric report fields.
+
+    تولید آمار امن برای فیلدهای عددی، حتی اگر همه مقدارها خالی باشند.
+    """
+    if series is None:
+        return {
+            "min": None,
+            "mean": None,
+            "max": None
+        }
+
     numeric_series = pd.to_numeric(
         series,
         errors="coerce"
     ).dropna()
 
+    if numeric_series.empty:
+        return {
+            "min": None,
+            "mean": None,
+            "max": None
+        }
+
+    return {
+        "min": round(float(numeric_series.min()), 2),
+        "mean": round(float(numeric_series.mean()), 2),
+        "max": round(float(numeric_series.max()), 2)
+    }
+
+
+def create_histogram(series, title, filename):
+    """Create a histogram from numeric values and tolerate empty columns.
+
+    ساخت نمودار هیستوگرام از مقدارهای عددی؛ اگر داده عددی نبود، خروجی
+    خالی اما قابل خواندن تولید می‌شود.
+    """
+    if series is None:
+        numeric_series = pd.Series(dtype=float)
+    else:
+        numeric_series = pd.to_numeric(
+            series,
+            errors="coerce"
+        ).dropna()
+
     plt.figure(figsize=(8, 5))
-    plt.hist(numeric_series, bins=30)
+
+    if numeric_series.empty:
+        plt.text(
+            0.5,
+            0.5,
+            "No numeric data",
+            ha="center",
+            va="center"
+        )
+    else:
+        plt.hist(numeric_series, bins=30)
+
     plt.title(title)
     plt.xlabel(title)
     plt.ylabel("Count")
@@ -744,52 +921,55 @@ def create_histogram(series, title, filename):
 
 
 def create_summary(df):
-    processing_time = pd.to_numeric(
-        df.get("processing_time_ms"),
-        errors="coerce"
-    )
+    """Create aggregate JSON summary from the per-image CSV rows.
 
+    تولید گزارش خلاصه JSON از ردیف‌های CSV هر تصویر.
+    """
     summary = {
         "total_images": int(len(df)),
+        "csv_column_descriptions": CSV_COLUMN_DESCRIPTIONS,
+        "quality_status_descriptions": QUALITY_STATUS_DESCRIPTIONS,
+        "usable_policy":
+            "usable=1 for usable and review_required; usable=0 only for rejected",
+
         "capture_device_distribution":
-            df["capture_device"].value_counts().to_dict(),
+            count_values(df, "capture_device"),
 
         "lighting_distribution":
-            df["lighting_label"].value_counts().to_dict(),
+            count_values(df, "lighting_label"),
 
         "blur_distribution":
-            df["blur_label"].value_counts().to_dict(),
+            count_values(df, "blur_label"),
 
         "noise_distribution":
-            df["noise_label"].value_counts().to_dict(),
+            count_values(df, "noise_label"),
 
         "skew_distribution":
-            df["skew_label"].value_counts().to_dict(),
+            count_values(df, "skew_label"),
 
         "capture_angle_distribution":
-            df["capture_angle_label"].value_counts().to_dict(),
+            count_values(df, "capture_angle_label"),
 
         "capture_angle_axis_distribution":
-            df["capture_angle_axis"].value_counts().to_dict(),
+            count_values(df, "capture_angle_axis"),
 
         "document_detection_method_distribution":
-            df["document_detection_method"].value_counts().to_dict(),
+            count_values(df, "document_detection_method"),
 
         "quality_status_distribution":
-            df["quality_status"].value_counts().to_dict(),
+            count_values(df, "quality_status"),
+
+        "quality_flags_distribution":
+            count_values(df, "quality_flags"),
 
         "usable_distribution":
-            df["usable"].value_counts().to_dict(),
+            count_values(df, "usable"),
 
         "failure_reason_distribution":
-            df["failure_reason"].value_counts().to_dict(),
+            count_values(df, "failure_reason"),
 
         "processing_time_ms":
-            {
-                "min": round(float(processing_time.min()), 2),
-                "mean": round(float(processing_time.mean()), 2),
-                "max": round(float(processing_time.max()), 2)
-            }
+            numeric_stats(df.get("processing_time_ms"))
     }
 
     with open(
@@ -812,6 +992,15 @@ def create_summary(df):
 # MAIN
 # ==========================================================
 
+def is_usable_status(quality_status):
+    """Return the final binary usable value for CSV.
+
+    مقدار نهایی ستون usable را بر اساس status برمی‌گرداند.
+    review_required همچنان usable است.
+    """
+    return quality_status in USABLE_QUALITY_STATUSES
+
+
 def determine_quality_status(
         lighting_label,
         skew_angle,
@@ -821,6 +1010,19 @@ def determine_quality_status(
         noise_label,
         capture_angle
 ):
+    """Classify an image into usable, review_required, or rejected.
+
+    English:
+        - rejected: only severe blur/noise or processing failures.
+        - review_required: usable image with quality flags for reporting.
+        - usable: no important quality flags detected.
+
+    فارسی:
+        - rejected: فقط برای تاری/نویز شدید یا خطای پردازش.
+        - review_required: تصویر قابل استفاده است، اما برای گزارش کیفیت
+          نیازمند بازبینی یا پیش‌پردازش علامت‌گذاری می‌شود.
+        - usable: مشکل مهمی در شاخص‌های کیفیت دیده نشده است.
+    """
 
     flags = []
     rejected = False
@@ -847,16 +1049,20 @@ def determine_quality_status(
         flags.append("high_capture_angle")
 
     if rejected:
-        status = "rejected"
+        status = QUALITY_REJECTED
     elif flags:
-        status = "review_required"
+        status = QUALITY_REVIEW_REQUIRED
     else:
-        status = "usable"
+        status = QUALITY_USABLE
 
     return status, "|".join(flags)
 
 
 def create_failed_row(path, failure_reason, processing_time_ms):
+    """Create a CSV-compatible row for images that could not be processed.
+
+    ساخت ردیف سازگار با CSV برای تصویری که پردازش آن شکست خورده است.
+    """
 
     filename = os.path.basename(path)
     capture_device = get_capture_device(path)
@@ -892,7 +1098,7 @@ def create_failed_row(path, failure_reason, processing_time_ms):
         "blur_label": None,
         "noise_snr": None,
         "noise_label": None,
-        "quality_status": "rejected",
+        "quality_status": QUALITY_REJECTED,
         "quality_flags": "processing_failed",
         "usable": 0,
         "failure_reason": failure_reason,
@@ -904,7 +1110,7 @@ def process_image(path):
     started_at = time.perf_counter()
 
     try:
-        image = cv2.imread(path)
+        image = read_image_unicode(path)
 
         if image is None:
             logging.warning(
@@ -1105,8 +1311,9 @@ def process_image(path):
             "quality_flags":
                 quality_flags,
 
+            # Review-required images are still usable for Phase-1 analysis.
             "usable":
-                1 if quality_status == "usable" else 0,
+                1 if is_usable_status(quality_status) else 0,
 
             "failure_reason":
                 "",
@@ -1194,6 +1401,10 @@ def main():
 
     df = pd.DataFrame(rows)
 
+    if df.empty:
+        print("No images were analyzed. Check RAW_FOLDER and file extensions.")
+        return
+
     csv_path = os.path.join(
         OUTPUT_METADATA_DIR,
         "dataset_analysis.csv"
@@ -1206,31 +1417,31 @@ def main():
     )
 
     create_histogram(
-        df["brightness_mean"],
+        df.get("brightness_mean"),
         "Brightness Distribution",
         "brightness_histogram.png"
     )
 
     create_histogram(
-        df["blur_score"],
+        df.get("blur_score"),
         "Blur Distribution",
         "blur_histogram.png"
     )
 
     create_histogram(
-        df["noise_snr"],
+        df.get("noise_snr"),
         "Noise SNR Distribution",
         "noise_histogram.png"
     )
 
     create_histogram(
-        df["skew_angle"],
+        df.get("skew_angle"),
         "Skew Angle Distribution",
         "skew_histogram.png"
     )
 
     create_histogram(
-        df["capture_angle_estimate"],
+        df.get("capture_angle_estimate"),
         "Capture Angle Distribution",
         "capture_angle_histogram.png"
     )
