@@ -38,17 +38,18 @@ class RectifierConfig:
     تنظیمات قابل تغییر برای تشخیص مستطیل سند.
     """
 
-    processing_max_dim: int = 1600
+    processing_max_dim: int = 1100
     min_area_ratio: float = 0.04
     max_area_ratio: float = 0.98
     min_bbox_width_ratio: float = 0.18
     min_bbox_height_ratio: float = 0.18
     max_candidates_per_mask: int = 20
-    analysis_max_dim: int = 720
+    analysis_max_dim: int = 560
     min_content_score: float = 0.18
     min_document_light_ratio: float = 0.22
     background_suppression_strength: float = 0.55
     document_lift_strength: float = 35.0
+    preview_rectified_max_dim: int = 1400
     min_confidence: float = 0.25
     fast_accept_confidence: float = 0.72
     edge_touch_margin_ratio: float = 0.012
@@ -2009,6 +2010,22 @@ def output_size_from_quad(quad):
     return max(width, 1), max(height, 1)
 
 
+def limit_output_size(output_size, max_dim):
+    """Limit a width/height pair while preserving aspect ratio."""
+    width, height = output_size
+    largest = max(width, height)
+
+    if largest <= max_dim:
+        return max(width, 1), max(height, 1)
+
+    scale = float(max_dim) / max(largest, 1)
+
+    return (
+        max(1, int(round(width * scale))),
+        max(1, int(round(height * scale)))
+    )
+
+
 def rectify_perspective(image, quad, output_size=None):
     """Warp a quadrilateral document region to a rectangle."""
     ordered = order_quad_points(quad)
@@ -2134,20 +2151,45 @@ def draw_detection_overlay(image, detection):
     return overlay
 
 
-def resize_preview(image, max_dim=1200):
+def resize_preview(image, max_width=1200, max_height=850):
     height, width = image.shape[:2]
-    largest = max(height, width)
+    scale = min(
+        float(max_width) / max(width, 1),
+        float(max_height) / max(height, 1),
+        1.0
+    )
 
-    if largest <= max_dim:
+    if scale >= 1.0:
         return image
-
-    scale = max_dim / largest
 
     return cv2.resize(
         image,
         (int(width * scale), int(height * scale)),
         interpolation=cv2.INTER_AREA
     )
+
+
+def cv_window_flags():
+    flags = cv2.WINDOW_NORMAL
+
+    if hasattr(cv2, "WINDOW_KEEPRATIO"):
+        flags |= cv2.WINDOW_KEEPRATIO
+
+    return flags
+
+
+def show_resizable_preview(window_name, image, max_width, max_height):
+    """Show a screen-fitted preview in a resizable OpenCV window."""
+    preview = resize_preview(
+        image,
+        max_width=max_width,
+        max_height=max_height
+    )
+    cv2.namedWindow(window_name, cv_window_flags())
+    cv2.resizeWindow(window_name, preview.shape[1], preview.shape[0])
+    cv2.imshow(window_name, preview)
+
+    return preview
 
 
 def put_multiline_text(image, lines, origin=(12, 28), line_height=28):
@@ -2172,6 +2214,8 @@ def interactive_preview():
 
     root = Tk()
     root.withdraw()
+    screen_width = root.winfo_screenwidth()
+    screen_height = root.winfo_screenheight()
     file_paths = filedialog.askopenfilenames(
         title="Select invoice images",
         filetypes=[
@@ -2183,6 +2227,10 @@ def interactive_preview():
 
     if not file_paths:
         return
+
+    config = RectifierConfig()
+    preview_max_width = max(640, int(screen_width * 0.88))
+    preview_max_height = max(420, int(screen_height * 0.78))
 
     for file_path in file_paths:
         if not is_supported_image(file_path):
@@ -2197,15 +2245,30 @@ def interactive_preview():
             )
             continue
 
-        rectified, detection, _ = detect_and_rectify(image)
+        detection = detect_document_quad(image, config=config)
         overlay = draw_detection_overlay(image, detection)
+        show_resizable_preview(
+            "Detected document corners",
+            overlay,
+            preview_max_width,
+            preview_max_height
+        )
 
-        cv2.imshow("Detected document corners", resize_preview(overlay))
-
-        if rectified is not None:
-            cv2.imshow(
+        if detection.success and detection.quad is not None:
+            preview_output_size = limit_output_size(
+                output_size_from_quad(detection.quad),
+                config.preview_rectified_max_dim
+            )
+            rectified_preview, _ = rectify_perspective(
+                image,
+                detection.quad,
+                output_size=preview_output_size
+            )
+            show_resizable_preview(
                 "Perspective corrected preview",
-                resize_preview(rectified)
+                rectified_preview,
+                preview_max_width,
+                preview_max_height
             )
         else:
             blank = np.full((420, 900, 3), 255, dtype=np.uint8)
@@ -2219,7 +2282,12 @@ def interactive_preview():
                 2,
                 cv2.LINE_AA
             )
-            cv2.imshow("Perspective corrected preview", blank)
+            show_resizable_preview(
+                "Perspective corrected preview",
+                blank,
+                preview_max_width,
+                preview_max_height
+            )
 
         key = cv2.waitKey(0) & 0xFF
 
