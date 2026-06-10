@@ -44,11 +44,14 @@ class RectifierConfig:
     min_bbox_width_ratio: float = 0.18
     min_bbox_height_ratio: float = 0.18
     max_candidates_per_mask: int = 20
+    analysis_max_dim: int = 720
+    min_content_score: float = 0.18
+    min_document_light_ratio: float = 0.22
     min_confidence: float = 0.25
     fast_accept_confidence: float = 0.72
     edge_touch_margin_ratio: float = 0.012
     canny_sigma: float = 0.33
-    grabcut_iterations: int = 4
+    grabcut_iterations: int = 1
     lsd_min_line_ratio: float = 0.12
     line_angle_tolerance_deg: float = 22.0
     debug: bool = False
@@ -625,9 +628,411 @@ def quad_edge_touch_count(quad, width, height, margin_ratio):
     return count
 
 
-def score_quad(quad, image_shape, method):
-    """Score a quadrilateral as a likely document rectangle."""
-    height, width = image_shape[:2]
+def clamp01(value):
+    return float(np.clip(value, 0.0, 1.0))
+
+
+def ratio_window_score(value, min_ok, min_good, max_good, max_ok):
+    """Score a ratio inside a preferred range.
+
+    English:
+        Used for content checks where "too little" and "too much" are both
+        suspicious, for example text/edge density inside a document.
+
+    Persian:
+        برای معیارهایی مثل تراکم متن یا لبه استفاده می‌شود؛ مقدار خیلی کم یا
+        خیلی زیاد هر دو می‌توانند نشانه تشخیص اشتباه باشند.
+    """
+    value = float(value)
+
+    if value <= min_ok or value >= max_ok:
+        return 0.0
+
+    if min_good <= value <= max_good:
+        return 1.0
+
+    if value < min_good:
+        return clamp01((value - min_ok) / max(min_good - min_ok, 1e-6))
+
+    return clamp01((max_ok - value) / max(max_ok - max_good, 1e-6))
+
+
+def analysis_output_size_from_quad(quad, max_dim):
+    top_left, top_right, bottom_right, bottom_left = quad
+    width = max(
+        edge_length(top_left, top_right),
+        edge_length(bottom_left, bottom_right)
+    )
+    height = max(
+        edge_length(top_left, bottom_left),
+        edge_length(top_right, bottom_right)
+    )
+
+    if width < 20 or height < 20:
+        return None
+
+    scale = min(1.0, float(max_dim) / max(width, height, 1.0))
+    output_width = max(32, int(round(width * scale)))
+    output_height = max(32, int(round(height * scale)))
+
+    return output_width, output_height
+
+
+def warp_quad_for_content_analysis(image, quad, config):
+    """Warp only a small in-memory copy for fast content scoring.
+
+    English:
+        This does not save anything. It only creates a temporary normalized
+        view so the detector can inspect invoice-like content.
+
+    Persian:
+        این خروجی ذخیره نمی‌شود؛ فقط یک نسخه کوچک موقت ساخته می‌شود تا محتوای
+        داخل کاندید بررسی شود.
+    """
+    ordered = order_quad_points(quad)
+    output_size = analysis_output_size_from_quad(
+        ordered,
+        config.analysis_max_dim
+    )
+
+    if output_size is None:
+        return None
+
+    output_width, output_height = output_size
+    destination = np.array(
+        [
+            [0, 0],
+            [output_width - 1, 0],
+            [output_width - 1, output_height - 1],
+            [0, output_height - 1]
+        ],
+        dtype=np.float32
+    )
+    transform = cv2.getPerspectiveTransform(
+        ordered.astype(np.float32),
+        destination
+    )
+
+    return cv2.warpPerspective(
+        image,
+        transform,
+        (output_width, output_height),
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_REPLICATE
+    )
+
+
+def inner_region(array, margin_ratio=0.035):
+    height, width = array.shape[:2]
+    margin_x = int(round(width * margin_ratio))
+    margin_y = int(round(height * margin_ratio))
+
+    if margin_x <= 0 or margin_y <= 0:
+        return array
+
+    if width <= (2 * margin_x + 5) or height <= (2 * margin_y + 5):
+        return array
+
+    return array[margin_y:height - margin_y, margin_x:width - margin_x]
+
+
+def count_long_line_components(mask, min_width=1, min_height=1, min_area=12):
+    if mask is None or mask.size == 0:
+        return 0
+
+    component_count, _, stats, _ = cv2.connectedComponentsWithStats(
+        mask,
+        connectivity=8
+    )
+    count = 0
+
+    for index in range(1, component_count):
+        width = stats[index, cv2.CC_STAT_WIDTH]
+        height = stats[index, cv2.CC_STAT_HEIGHT]
+        area = stats[index, cv2.CC_STAT_AREA]
+
+        if area < min_area:
+            continue
+
+        if width >= min_width or height >= min_height:
+            count += 1
+
+    return count
+
+
+def count_mask_components(mask, min_area=4):
+    if mask is None or mask.size == 0:
+        return 0
+
+    component_count, _, stats, _ = cv2.connectedComponentsWithStats(
+        mask,
+        connectivity=8
+    )
+    count = 0
+
+    for index in range(1, component_count):
+        area = stats[index, cv2.CC_STAT_AREA]
+
+        if area >= min_area:
+            count += 1
+
+    return count
+
+
+def count_text_like_components(mask):
+    """Count compact ink components that look more like text than borders."""
+    if mask is None or mask.size == 0:
+        return 0
+
+    height, width = mask.shape[:2]
+    component_count, _, stats, _ = cv2.connectedComponentsWithStats(
+        mask,
+        connectivity=8
+    )
+    count = 0
+    max_area = max(60, int(mask.size * 0.012))
+
+    for index in range(1, component_count):
+        item_width = stats[index, cv2.CC_STAT_WIDTH]
+        item_height = stats[index, cv2.CC_STAT_HEIGHT]
+        area = stats[index, cv2.CC_STAT_AREA]
+
+        if area < 4 or area > max_area:
+            continue
+
+        if item_width > width * 0.35 or item_height > height * 0.20:
+            continue
+
+        aspect_ratio = max(item_width, item_height) / max(
+            min(item_width, item_height),
+            1
+        )
+
+        if aspect_ratio > 12:
+            continue
+
+        count += 1
+
+    return count
+
+
+def invoice_content_features(image, quad, config):
+    """Measure whether a candidate contains invoice-like visual evidence.
+
+    English:
+        Geometry alone can mistake the image frame or carpet/background for a
+        document. This function checks the warped candidate for bright paper,
+        dark text/ink, and long horizontal/vertical table lines.
+
+    Persian:
+        فقط هندسه کافی نیست. این بخش داخل کاندید را بررسی می‌کند: روشن بودن
+        کاغذ، وجود متن/خط تیره، و وجود خطوط افقی/عمودی شبیه جدول فاکتور.
+    """
+    warped = warp_quad_for_content_analysis(image, quad, config)
+
+    if warped is None:
+        return {
+            "content_score": 0.0,
+            "paper_score": 0.0,
+            "ink_score": 0.0,
+            "table_score": 0.0,
+            "edge_score": 0.0,
+            "invoice_evidence_score": 0.0,
+            "light_ratio": 0.0,
+            "whiteish_ratio": 0.0,
+            "dark_ratio": 0.0,
+            "ink_ratio": 0.0,
+            "edge_ratio": 0.0,
+            "table_line_ratio": 0.0,
+            "horizontal_line_count": 0,
+            "vertical_line_count": 0,
+            "table_intersection_count": 0,
+            "text_component_count": 0,
+            "text_component_score": 0.0,
+            "analysis_width": 0,
+            "analysis_height": 0,
+            "mostly_blank": True,
+        }
+
+    height, width = warped.shape[:2]
+    gray = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
+    hsv = cv2.cvtColor(warped, cv2.COLOR_BGR2HSV)
+    gray_inner = inner_region(gray)
+    hsv_inner = inner_region(hsv)
+
+    light_ratio = float(np.mean(gray_inner >= 165))
+    very_light_ratio = float(np.mean(gray_inner >= 205))
+    whiteish_ratio = float(np.mean(
+        (hsv_inner[:, :, 1] <= 85) & (hsv_inner[:, :, 2] >= 145)
+    ))
+    dark_ratio = float(np.mean(gray_inner <= 120))
+    mean_value = float(np.mean(gray_inner)) / 255.0
+    contrast_value = float(np.std(gray_inner)) / 90.0
+
+    blurred = cv2.GaussianBlur(gray, (3, 3), 0)
+    _, ink_mask = cv2.threshold(
+        blurred,
+        0,
+        255,
+        cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU
+    )
+    ink_mask = cv2.morphologyEx(
+        ink_mask,
+        cv2.MORPH_OPEN,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (2, 2))
+    )
+    ink_ratio = float(np.count_nonzero(inner_region(ink_mask))) / max(
+        gray_inner.size,
+        1
+    )
+
+    horizontal_kernel = cv2.getStructuringElement(
+        cv2.MORPH_RECT,
+        (max(18, width // 9), 1)
+    )
+    vertical_kernel = cv2.getStructuringElement(
+        cv2.MORPH_RECT,
+        (1, max(18, height // 9))
+    )
+    horizontal_lines = cv2.morphologyEx(
+        ink_mask,
+        cv2.MORPH_OPEN,
+        horizontal_kernel
+    )
+    vertical_lines = cv2.morphologyEx(
+        ink_mask,
+        cv2.MORPH_OPEN,
+        vertical_kernel
+    )
+    horizontal_inner = inner_region(horizontal_lines, margin_ratio=0.08)
+    vertical_inner = inner_region(vertical_lines, margin_ratio=0.08)
+    inner_height, inner_width = horizontal_inner.shape[:2]
+    table_lines_inner = cv2.bitwise_or(horizontal_inner, vertical_inner)
+    table_line_ratio = float(np.count_nonzero(table_lines_inner)) / max(
+        inner_width * inner_height,
+        1
+    )
+    horizontal_count = count_long_line_components(
+        horizontal_inner,
+        min_width=max(24, int(inner_width * 0.16)),
+        min_height=1,
+        min_area=16
+    )
+    vertical_count = count_long_line_components(
+        vertical_inner,
+        min_width=1,
+        min_height=max(24, int(inner_height * 0.12)),
+        min_area=16
+    )
+    intersection_kernel = cv2.getStructuringElement(
+        cv2.MORPH_RECT,
+        (5, 5)
+    )
+    table_intersections = cv2.bitwise_and(
+        cv2.dilate(horizontal_inner, intersection_kernel, iterations=1),
+        cv2.dilate(vertical_inner, intersection_kernel, iterations=1)
+    )
+    intersection_count = count_mask_components(
+        table_intersections,
+        min_area=6
+    )
+    ink_inner_for_text = inner_region(ink_mask, margin_ratio=0.08)
+    table_lines_for_text = cv2.dilate(
+        table_lines_inner,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)),
+        iterations=1
+    )
+    text_mask = cv2.bitwise_and(
+        ink_inner_for_text,
+        cv2.bitwise_not(table_lines_for_text)
+    )
+    text_component_count = count_text_like_components(text_mask)
+
+    edges = auto_canny(blurred)
+    edge_ratio = float(np.count_nonzero(inner_region(edges))) / max(
+        gray_inner.size,
+        1
+    )
+
+    paper_score = max(
+        ratio_window_score(light_ratio, 0.12, 0.42, 0.98, 1.01),
+        ratio_window_score(whiteish_ratio, 0.08, 0.32, 0.98, 1.01),
+        ratio_window_score(mean_value, 0.38, 0.58, 0.96, 1.01)
+    )
+    ink_score = max(
+        ratio_window_score(ink_ratio, 0.0015, 0.012, 0.23, 0.48),
+        ratio_window_score(dark_ratio, 0.002, 0.012, 0.28, 0.55)
+    )
+    table_ratio_score = clamp01(table_line_ratio / 0.014)
+    table_count_score = clamp01((horizontal_count + vertical_count) / 5.0)
+    table_intersection_score = clamp01((intersection_count - 4) / 10.0)
+    table_score = clamp01(
+        (0.42 * table_ratio_score)
+        + (0.33 * table_count_score)
+        + (0.25 * table_intersection_score)
+    )
+
+    if intersection_count <= 4 and (horizontal_count + vertical_count) <= 4:
+        table_score *= 0.25
+    elif intersection_count <= 2:
+        table_score *= 0.55
+
+    text_component_score = clamp01(text_component_count / 35.0)
+    edge_score = ratio_window_score(edge_ratio, 0.003, 0.016, 0.20, 0.38)
+    contrast_score = clamp01(contrast_value)
+    content_score = clamp01(
+        (0.30 * paper_score)
+        + (0.16 * ink_score)
+        + (0.24 * table_score)
+        + (0.18 * text_component_score)
+        + (0.08 * edge_score)
+        + (0.04 * contrast_score)
+    )
+    invoice_evidence_score = max(
+        table_score,
+        text_component_score
+    )
+    mostly_blank = (
+        very_light_ratio > 0.82
+        and ink_ratio < 0.006
+        and table_score < 0.10
+    )
+
+    if invoice_evidence_score < 0.20:
+        content_score *= 0.30
+    elif invoice_evidence_score < 0.40:
+        content_score *= 0.70
+
+    if mostly_blank:
+        content_score *= 0.45
+
+    return {
+        "content_score": round(float(content_score), 4),
+        "invoice_evidence_score": round(float(invoice_evidence_score), 4),
+        "paper_score": round(float(paper_score), 4),
+        "ink_score": round(float(ink_score), 4),
+        "table_score": round(float(table_score), 4),
+        "edge_score": round(float(edge_score), 4),
+        "light_ratio": round(float(light_ratio), 4),
+        "whiteish_ratio": round(float(whiteish_ratio), 4),
+        "dark_ratio": round(float(dark_ratio), 4),
+        "ink_ratio": round(float(ink_ratio), 4),
+        "edge_ratio": round(float(edge_ratio), 4),
+        "table_line_ratio": round(float(table_line_ratio), 4),
+        "horizontal_line_count": int(horizontal_count),
+        "vertical_line_count": int(vertical_count),
+        "table_intersection_count": int(intersection_count),
+        "text_component_count": int(text_component_count),
+        "text_component_score": round(float(text_component_score), 4),
+        "analysis_width": int(width),
+        "analysis_height": int(height),
+        "mostly_blank": bool(mostly_blank),
+    }
+
+
+def score_quad(quad, image, method, config):
+    """Score a quadrilateral as a likely invoice/document rectangle."""
+    height, width = image.shape[:2]
     ordered = order_quad_points(quad)
     ordered = clip_quad_to_image(ordered, width, height)
 
@@ -641,10 +1046,27 @@ def score_quad(quad, image_shape, method):
         ordered,
         width,
         height,
-        RectifierConfig.edge_touch_margin_ratio
+        config.edge_touch_margin_ratio
     )
 
     if area_ratio <= 0:
+        return None
+
+    if area_ratio < config.min_area_ratio:
+        return None
+
+    if area_ratio > config.max_area_ratio:
+        return None
+
+    if bbox_width_ratio < config.min_bbox_width_ratio:
+        return None
+
+    if bbox_height_ratio < config.min_bbox_height_ratio:
+        return None
+
+    contour_for_convexity = ordered.astype(np.float32).reshape((-1, 1, 2))
+
+    if not cv2.isContourConvex(contour_for_convexity):
         return None
 
     top = edge_length(ordered[0], ordered[1])
@@ -681,6 +1103,13 @@ def score_quad(quad, image_shape, method):
         1.0
     )
 
+    geometry_score = (
+        0.35 * fill_score
+        + 0.25 * bbox_score
+        + 0.20 * angle_score
+        + 0.15 * opposite_balance
+    )
+    content = invoice_content_features(image, ordered, config)
     method_bonus = {
         "contour_approx": 0.10,
         "hull_approx": 0.07,
@@ -694,17 +1123,48 @@ def score_quad(quad, image_shape, method):
     }.get(method, 0.0)
 
     confidence = (
-        0.35 * fill_score
-        + 0.25 * bbox_score
-        + 0.20 * angle_score
-        + 0.15 * opposite_balance
+        0.52 * geometry_score
+        + 0.43 * content["content_score"]
         + method_bonus
     )
+    image_frame_candidate = (
+        bbox_width_ratio > 0.985
+        and bbox_height_ratio > 0.985
+        and edge_touch_count >= 3
+    )
+
+    if content["content_score"] < config.min_content_score:
+        confidence *= 0.55
+
+    if (
+            content["light_ratio"] < config.min_document_light_ratio
+            and content["table_score"] < 0.20
+    ):
+        confidence *= 0.60
+
+    if content["mostly_blank"]:
+        confidence *= 0.65
 
     if edge_touch_count >= 2 and area_ratio < 0.90:
         confidence *= 0.35
     elif edge_touch_count == 1 and area_ratio < 0.70:
         confidence *= 0.75
+
+    # Inner invoice tables often have excellent content evidence, but they are
+    # not the whole document. Keep them as fallbacks, not as top detections.
+    if area_ratio < 0.10:
+        confidence *= 0.45
+    elif area_ratio < 0.18:
+        confidence *= 0.70
+
+    if image_frame_candidate:
+        if (
+                content["content_score"] >= 0.58
+                and content["table_score"] >= 0.18
+        ):
+            confidence *= 0.65
+        else:
+            confidence *= 0.20
 
     confidence = float(np.clip(confidence, 0.0, 1.0))
 
@@ -714,15 +1174,19 @@ def score_quad(quad, image_shape, method):
         "area_ratio": round(float(area_ratio), 4),
         "bbox_width_ratio": round(float(bbox_width_ratio), 4),
         "bbox_height_ratio": round(float(bbox_height_ratio), 4),
+        "geometry_score": round(float(geometry_score), 4),
         "opposite_balance": round(float(opposite_balance), 4),
         "min_angle": round(float(min_angle), 2),
         "max_angle": round(float(max_angle), 2),
         "edge_touch_count": int(edge_touch_count),
+        "image_frame_candidate": bool(image_frame_candidate),
         "method": method,
+        **content,
     }
 
 
-def contour_candidates_from_mask(mask, image_shape, mask_name, config):
+def contour_candidates_from_mask(mask, image, mask_name, config):
+    image_shape = image.shape
     contours, _ = cv2.findContours(
         mask,
         cv2.RETR_EXTERNAL,
@@ -734,21 +1198,9 @@ def contour_candidates_from_mask(mask, image_shape, mask_name, config):
 
     for contour in contours[:config.max_candidates_per_mask]:
         for method, quad in approx_contour_variants(contour, image_shape):
-            scored = score_quad(quad, image_shape, method)
+            scored = score_quad(quad, image, method, config)
 
             if scored is None:
-                continue
-
-            if scored["area_ratio"] < config.min_area_ratio:
-                continue
-
-            if scored["area_ratio"] > config.max_area_ratio:
-                continue
-
-            if scored["bbox_width_ratio"] < config.min_bbox_width_ratio:
-                continue
-
-            if scored["bbox_height_ratio"] < config.min_bbox_height_ratio:
                 continue
 
             scored["mask"] = mask_name
@@ -780,9 +1232,9 @@ def intersect_lines(line_a, line_b):
     return np.array([x_value, y_value], dtype=np.float32)
 
 
-def hough_candidate_from_edges(mask, image_shape):
+def hough_candidate_from_edges(mask, image, config):
     """Build a rectangle candidate from dominant border-like line segments."""
-    height, width = image_shape[:2]
+    height, width = image.shape[:2]
 
     lines = cv2.HoughLinesP(
         mask,
@@ -845,16 +1297,16 @@ def hough_candidate_from_edges(mask, image_shape):
     quad = np.array(points, dtype=np.float32)
     quad = clip_quad_to_image(quad, width, height)
 
-    return score_quad(quad, image_shape, "hough_lines")
+    return score_quad(quad, image, "hough_lines", config)
 
 
-def hough_standard_candidate_from_edges(mask, image_shape):
+def hough_standard_candidate_from_edges(mask, image, config):
     """Build a candidate from dominant Hough border lines.
 
     Unlike the segment-based method above, this method can handle a document
     rotated in the image because it clusters Hough lines by their normal angle.
     """
-    height, width = image_shape[:2]
+    height, width = image.shape[:2]
     lines = cv2.HoughLines(
         mask,
         rho=1,
@@ -926,7 +1378,7 @@ def hough_standard_candidate_from_edges(mask, image_shape):
 
         quad = np.array(points, dtype=np.float32)
         quad = clip_quad_to_image(quad, width, height)
-        scored = score_quad(quad, image_shape, "hough_standard")
+        scored = score_quad(quad, image, "hough_standard", config)
 
         if scored is not None:
             candidates.append(scored)
@@ -1104,7 +1556,7 @@ def lsd_dominant_line_candidate(image, image_shape, config):
 
         quad = np.array(points, dtype=np.float32)
         quad = clip_quad_to_image(quad, width, height)
-        scored = score_quad(quad, image_shape, "lsd_dominant_lines")
+        scored = score_quad(quad, image, "lsd_dominant_lines", config)
 
         if scored is not None:
             scored["lsd_segments"] = len(segments)
@@ -1129,7 +1581,7 @@ def collect_candidates_from_masks(
         candidates.extend(
             contour_candidates_from_mask(
                 mask,
-                processing_image.shape,
+                processing_image,
                 mask_name,
                 config
             )
@@ -1138,7 +1590,8 @@ def collect_candidates_from_masks(
         if include_hough:
             candidate = hough_candidate_from_edges(
                 mask,
-                processing_image.shape
+                processing_image,
+                config
             )
 
             if candidate is not None:
@@ -1148,7 +1601,8 @@ def collect_candidates_from_masks(
         if include_standard_hough:
             standard_candidate = hough_standard_candidate_from_edges(
                 mask,
-                processing_image.shape
+                processing_image,
+                config
             )
 
             if standard_candidate is not None:
@@ -1169,10 +1623,33 @@ def candidate_is_fast_acceptable(candidate, config):
     if candidate is None:
         return False
 
-    if candidate["confidence"] < config.fast_accept_confidence:
+    if candidate.get("content_score", 0.0) < config.min_content_score:
+        return False
+
+    if candidate.get("image_frame_candidate", False):
         return False
 
     if candidate.get("edge_touch_count", 0) >= 2 and candidate["area_ratio"] < 0.92:
+        return False
+
+    if candidate.get("area_ratio", 0.0) < 0.18:
+        return False
+
+    required_confidence = config.fast_accept_confidence
+
+    if (
+            candidate.get("content_score", 0.0) >= 0.70
+            and candidate.get("invoice_evidence_score", 0.0) >= 0.80
+            and candidate.get("area_ratio", 0.0) >= 0.35
+    ):
+        required_confidence -= 0.20
+    elif (
+            candidate.get("content_score", 0.0) >= 0.72
+            and candidate.get("invoice_evidence_score", 0.0) >= 0.75
+    ):
+        required_confidence -= 0.12
+
+    if candidate["confidence"] < required_confidence:
         return False
 
     return True
@@ -1301,6 +1778,17 @@ def detect_document_quad(image, config=None):
             "area_ratio": item["area_ratio"],
             "bbox_width_ratio": item["bbox_width_ratio"],
             "bbox_height_ratio": item["bbox_height_ratio"],
+            "content_score": item.get("content_score"),
+            "invoice_evidence_score": item.get("invoice_evidence_score"),
+            "paper_score": item.get("paper_score"),
+            "ink_score": item.get("ink_score"),
+            "table_score": item.get("table_score"),
+            "table_line_ratio": item.get("table_line_ratio"),
+            "horizontal_line_count": item.get("horizontal_line_count"),
+            "vertical_line_count": item.get("vertical_line_count"),
+            "table_intersection_count": item.get("table_intersection_count"),
+            "text_component_count": item.get("text_component_count"),
+            "image_frame_candidate": item.get("image_frame_candidate"),
             "opposite_balance": item["opposite_balance"],
             "min_angle": item["min_angle"],
             "max_angle": item["max_angle"],
@@ -1320,14 +1808,22 @@ def detect_document_quad(image, config=None):
         best.get("edge_touch_count", 0) >= 2
         and best["area_ratio"] < 0.92
     )
+    weak_content = best.get("content_score", 0.0) < config.min_content_score
+    image_frame_candidate = bool(best.get("image_frame_candidate", False))
     success = (
         best["confidence"] >= config.min_confidence
         and not clipped_or_partial
+        and not weak_content
+        and not image_frame_candidate
     )
     reason = "ok"
 
     if clipped_or_partial:
         reason = "clipped_or_partial_document"
+    elif image_frame_candidate:
+        reason = "image_frame_candidate"
+    elif weak_content:
+        reason = "weak_invoice_content"
     elif not success:
         reason = "low_confidence"
 
@@ -1345,6 +1841,24 @@ def detect_document_quad(image, config=None):
             "best_area_ratio": best["area_ratio"],
             "best_bbox_width_ratio": best["bbox_width_ratio"],
             "best_bbox_height_ratio": best["bbox_height_ratio"],
+            "best_geometry_score": best["geometry_score"],
+            "best_content_score": best.get("content_score"),
+            "best_invoice_evidence_score": best.get("invoice_evidence_score"),
+            "best_paper_score": best.get("paper_score"),
+            "best_ink_score": best.get("ink_score"),
+            "best_table_score": best.get("table_score"),
+            "best_table_line_ratio": best.get("table_line_ratio"),
+            "best_horizontal_line_count": best.get("horizontal_line_count"),
+            "best_vertical_line_count": best.get("vertical_line_count"),
+            "best_table_intersection_count": best.get("table_intersection_count"),
+            "best_text_component_count": best.get("text_component_count"),
+            "best_text_component_score": best.get("text_component_score"),
+            "best_light_ratio": best.get("light_ratio"),
+            "best_whiteish_ratio": best.get("whiteish_ratio"),
+            "best_dark_ratio": best.get("dark_ratio"),
+            "best_ink_ratio": best.get("ink_ratio"),
+            "best_edge_ratio": best.get("edge_ratio"),
+            "best_image_frame_candidate": image_frame_candidate,
             "best_opposite_balance": best["opposite_balance"],
             "best_min_angle": best["min_angle"],
             "best_max_angle": best["max_angle"],
