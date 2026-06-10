@@ -47,6 +47,8 @@ class RectifierConfig:
     analysis_max_dim: int = 720
     min_content_score: float = 0.18
     min_document_light_ratio: float = 0.22
+    background_suppression_strength: float = 0.55
+    document_lift_strength: float = 35.0
     min_confidence: float = 0.25
     fast_accept_confidence: float = 0.72
     edge_touch_margin_ratio: float = 0.012
@@ -239,6 +241,89 @@ def normalize_luminance(image):
     return clahe.apply(normalized)
 
 
+def border_lab_samples(lab, margin_ratio=0.04):
+    """Sample border pixels as a rough background model."""
+    height, width = lab.shape[:2]
+    margin = max(5, int(min(height, width) * margin_ratio))
+
+    return np.concatenate(
+        [
+            lab[:margin, :, :].reshape(-1, 3),
+            lab[-margin:, :, :].reshape(-1, 3),
+            lab[:, :margin, :].reshape(-1, 3),
+            lab[:, -margin:, :].reshape(-1, 3),
+        ],
+        axis=0
+    )
+
+
+def suppress_border_like_background(image, config):
+    """Darken border-like background and lift likely document pixels.
+
+    English:
+        This implements the ISO/exposure idea without saving or changing the
+        original image. The image border is treated as a background sample;
+        pixels similar to that background are darkened in a temporary gray
+        image, while pixels that differ from the background or are brighter
+        are lifted. This makes document contours easier to find.
+
+    Persian:
+        این همان ایده کم‌کردن نور بیرون فاکتور است، اما فقط روی یک تصویر موقت.
+        رنگ/روشنایی حاشیه تصویر به‌عنوان پس‌زمینه فرض می‌شود، بخش‌های شبیه
+        پس‌زمینه تیره‌تر می‌شوند و بخش‌های شبیه کاغذ برجسته‌تر می‌شوند.
+    """
+    lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB).astype(np.float32)
+    lightness = lab[:, :, 0]
+    border_samples = border_lab_samples(lab)
+    background_color = np.median(border_samples, axis=0)
+
+    color_distance = np.linalg.norm(lab - background_color, axis=2)
+    border_distance = np.linalg.norm(
+        border_samples - background_color,
+        axis=1
+    )
+    distance_scale = max(
+        10.0,
+        float(np.percentile(border_distance, 90)) + 6.0
+    )
+    distance_score = np.clip(
+        (color_distance - distance_scale) / max(distance_scale * 3.0, 1.0),
+        0.0,
+        1.0
+    )
+    brighter_than_background = np.clip(
+        (lightness - background_color[0]) / 70.0,
+        0.0,
+        1.0
+    )
+    document_likelihood = np.maximum(distance_score, brighter_than_background)
+    document_likelihood = cv2.GaussianBlur(
+        document_likelihood.astype(np.float32),
+        (5, 5),
+        0
+    )
+    background_similarity = np.clip(
+        1.0 - (color_distance / max(distance_scale * 1.8, 1.0)),
+        0.0,
+        1.0
+    )
+    suppressed = (
+        lightness
+        * (1.0 - config.background_suppression_strength * background_similarity)
+        + document_likelihood * config.document_lift_strength
+    )
+    suppressed = np.clip(suppressed, 0, 255).astype(np.uint8)
+    likelihood_mask = cv2.normalize(
+        document_likelihood,
+        None,
+        alpha=0,
+        beta=255,
+        norm_type=cv2.NORM_MINMAX
+    ).astype(np.uint8)
+
+    return suppressed, likelihood_mask
+
+
 def border_background_foreground_mask(image):
     """Segment foreground by comparing pixels to the image border color.
 
@@ -249,18 +334,7 @@ def border_background_foreground_mask(image):
     جداسازی تقریبی سند با مقایسه رنگ پیکسل‌ها با رنگ حاشیه تصویر.
     """
     lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB).astype(np.float32)
-    height, width = lab.shape[:2]
-    margin = max(5, int(min(height, width) * 0.04))
-
-    border_samples = np.concatenate(
-        [
-            lab[:margin, :, :].reshape(-1, 3),
-            lab[-margin:, :, :].reshape(-1, 3),
-            lab[:, :margin, :].reshape(-1, 3),
-            lab[:, -margin:, :].reshape(-1, 3),
-        ],
-        axis=0
-    )
+    border_samples = border_lab_samples(lab)
     background_color = np.median(border_samples, axis=0)
     distance = np.linalg.norm(lab - background_color, axis=2)
     distance = cv2.GaussianBlur(distance.astype(np.float32), (5, 5), 0)
@@ -365,6 +439,43 @@ def build_detection_masks(image, config, include_slow=False):
 
     masks = []
     close_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
+
+    suppressed_gray, suppressed_likelihood = suppress_border_like_background(
+        image,
+        config
+    )
+    suppressed_blur = cv2.GaussianBlur(suppressed_gray, (5, 5), 0)
+    suppressed_edges = auto_canny(suppressed_blur, config.canny_sigma)
+    suppressed_edges = cv2.morphologyEx(
+        suppressed_edges,
+        cv2.MORPH_CLOSE,
+        close_kernel
+    )
+    suppressed_edges = cv2.dilate(
+        suppressed_edges,
+        close_kernel,
+        iterations=1
+    )
+    masks.append(("background_suppressed_edges", suppressed_edges))
+
+    _, suppressed_foreground = cv2.threshold(
+        suppressed_likelihood,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU
+    )
+    suppressed_foreground = cv2.morphologyEx(
+        suppressed_foreground,
+        cv2.MORPH_OPEN,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
+    )
+    suppressed_foreground = cv2.morphologyEx(
+        suppressed_foreground,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (13, 13)),
+        iterations=2
+    )
+    masks.append(("background_suppressed_foreground", suppressed_foreground))
 
     blur = cv2.GaussianBlur(normalized, (5, 5), 0)
     edges = auto_canny(blur, config.canny_sigma)
