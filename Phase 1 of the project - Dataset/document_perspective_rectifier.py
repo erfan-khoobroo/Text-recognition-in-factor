@@ -16,8 +16,10 @@ Persian:
 """
 
 from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
+import asyncio
 import math
 import os
 
@@ -47,6 +49,8 @@ class RectifierConfig:
     analysis_max_dim: int = 560
     min_content_score: float = 0.18
     min_document_light_ratio: float = 0.22
+    min_full_document_area_ratio: float = 0.18
+    min_full_document_width_ratio: float = 0.42
     background_suppression_strength: float = 0.55
     document_lift_strength: float = 35.0
     preview_rectified_max_dim: int = 1400
@@ -891,6 +895,26 @@ def count_mask_components(mask, min_area=4):
     return count
 
 
+def largest_component_area_ratio(mask):
+    if mask is None or mask.size == 0:
+        return 0.0
+
+    component_count, _, stats, _ = cv2.connectedComponentsWithStats(
+        mask,
+        connectivity=8
+    )
+
+    if component_count <= 1:
+        return 0.0
+
+    largest_area = max(
+        int(stats[index, cv2.CC_STAT_AREA])
+        for index in range(1, component_count)
+    )
+
+    return float(largest_area) / max(mask.size, 1)
+
+
 def count_text_like_components(mask):
     """Count compact ink components that look more like text than borders."""
     if mask is None or mask.size == 0:
@@ -961,6 +985,9 @@ def invoice_content_features(image, quad, config):
             "table_intersection_count": 0,
             "text_component_count": 0,
             "text_component_score": 0.0,
+            "blue_stamp_ratio": 0.0,
+            "largest_blue_component_ratio": 0.0,
+            "stamp_dominance_score": 0.0,
             "analysis_width": 0,
             "analysis_height": 0,
             "mostly_blank": True,
@@ -977,6 +1004,23 @@ def invoice_content_features(image, quad, config):
     whiteish_ratio = float(np.mean(
         (hsv_inner[:, :, 1] <= 85) & (hsv_inner[:, :, 2] >= 145)
     ))
+    blue_mask_inner = (
+        (hsv_inner[:, :, 0] >= 85)
+        & (hsv_inner[:, :, 0] <= 140)
+        & (hsv_inner[:, :, 1] >= 45)
+        & (hsv_inner[:, :, 2] >= 70)
+    ).astype(np.uint8) * 255
+    blue_ratio = float(np.count_nonzero(blue_mask_inner)) / max(
+        blue_mask_inner.size,
+        1
+    )
+    largest_blue_component = largest_component_area_ratio(blue_mask_inner)
+    stamp_dominance_score = clamp01(
+        max(
+            (blue_ratio - 0.025) / 0.12,
+            (largest_blue_component - 0.015) / 0.10
+        )
+    )
     dark_ratio = float(np.mean(gray_inner <= 120))
     mean_value = float(np.mean(gray_inner)) / 255.0
     contrast_value = float(np.std(gray_inner)) / 90.0
@@ -1115,6 +1159,11 @@ def invoice_content_features(image, quad, config):
     elif invoice_evidence_score < 0.40:
         content_score *= 0.70
 
+    if stamp_dominance_score > 0.45 and table_score < 0.30:
+        content_score *= 0.55
+    elif stamp_dominance_score > 0.25 and text_component_count < 80:
+        content_score *= 0.75
+
     if mostly_blank:
         content_score *= 0.45
 
@@ -1136,6 +1185,9 @@ def invoice_content_features(image, quad, config):
         "table_intersection_count": int(intersection_count),
         "text_component_count": int(text_component_count),
         "text_component_score": round(float(text_component_score), 4),
+        "blue_stamp_ratio": round(float(blue_ratio), 4),
+        "largest_blue_component_ratio": round(float(largest_blue_component), 4),
+        "stamp_dominance_score": round(float(stamp_dominance_score), 4),
         "analysis_width": int(width),
         "analysis_height": int(height),
         "mostly_blank": bool(mostly_blank),
@@ -1214,6 +1266,18 @@ def score_quad(quad, image, method, config):
         bbox_height_ratio / 0.55,
         1.0
     )
+    source_aspect_ratio = max(
+        bbox_width_ratio / max(bbox_height_ratio, 1e-6),
+        bbox_height_ratio / max(bbox_width_ratio, 1e-6)
+    )
+    inner_slice_candidate = (
+        area_ratio < config.min_full_document_area_ratio
+        or (
+            bbox_width_ratio < config.min_full_document_width_ratio
+            and bbox_height_ratio > 0.48
+        )
+        or source_aspect_ratio > 3.4
+    )
 
     geometry_score = (
         0.35 * fill_score
@@ -1232,6 +1296,7 @@ def score_quad(quad, image, method, config):
         "hough_lines": 0.04,
         "hough_standard": 0.05,
         "lsd_dominant_lines": 0.07,
+        "content_layout_bbox": 0.02,
     }.get(method, 0.0)
 
     confidence = (
@@ -1257,8 +1322,19 @@ def score_quad(quad, image, method, config):
     if content["mostly_blank"]:
         confidence *= 0.65
 
+    if content.get("stamp_dominance_score", 0.0) > 0.35:
+        confidence *= 0.72
+
+    recoverable_edge_touch = (
+        edge_touch_count >= 2
+        and area_ratio >= config.min_full_document_area_ratio
+        and bbox_width_ratio >= 0.35
+        and bbox_height_ratio >= 0.45
+        and content.get("invoice_evidence_score", 0.0) >= 0.55
+    )
+
     if edge_touch_count >= 2 and area_ratio < 0.90:
-        confidence *= 0.35
+        confidence *= 0.62 if recoverable_edge_touch else 0.35
     elif edge_touch_count == 1 and area_ratio < 0.70:
         confidence *= 0.75
 
@@ -1266,8 +1342,14 @@ def score_quad(quad, image, method, config):
     # not the whole document. Keep them as fallbacks, not as top detections.
     if area_ratio < 0.10:
         confidence *= 0.45
-    elif area_ratio < 0.18:
+    elif area_ratio < config.min_full_document_area_ratio:
         confidence *= 0.70
+
+    if inner_slice_candidate:
+        if content.get("invoice_evidence_score", 0.0) >= 0.85:
+            confidence *= 0.68
+        else:
+            confidence *= 0.50
 
     if image_frame_candidate:
         if (
@@ -1287,6 +1369,9 @@ def score_quad(quad, image, method, config):
         "bbox_width_ratio": round(float(bbox_width_ratio), 4),
         "bbox_height_ratio": round(float(bbox_height_ratio), 4),
         "geometry_score": round(float(geometry_score), 4),
+        "source_aspect_ratio": round(float(source_aspect_ratio), 4),
+        "inner_slice_candidate": bool(inner_slice_candidate),
+        "recoverable_edge_touch": bool(recoverable_edge_touch),
         "opposite_balance": round(float(opposite_balance), 4),
         "min_angle": round(float(min_angle), 2),
         "max_angle": round(float(max_angle), 2),
@@ -1680,6 +1765,96 @@ def lsd_dominant_line_candidate(image, image_shape, config):
     return max(candidates, key=lambda item: item["confidence"])
 
 
+def content_layout_candidate(image, config):
+    """Infer a document box from text/table layout when paper edges are weak.
+
+    English:
+        Some scans have almost no visible paper/background boundary. In those
+        cases the best clue is the invoice content itself. This fallback builds
+        an expanded axis-aligned candidate around dark text/table pixels while
+        suppressing blue stamps so the stamp does not become the document.
+
+    Persian:
+        در بعضی اسکن‌ها مرز کاغذ تقریباً دیده نمی‌شود. این fallback از محدوده
+        متن و جدول استفاده می‌کند و مهر آبی را کم‌اثر می‌کند تا خود مهر به جای
+        کادر فاکتور انتخاب نشود.
+    """
+    height, width = image.shape[:2]
+
+    if height < 60 or width < 60:
+        return None
+
+    gray = normalize_luminance(image)
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    blue_mask = (
+        (hsv[:, :, 0] >= 85)
+        & (hsv[:, :, 0] <= 140)
+        & (hsv[:, :, 1] >= 45)
+        & (hsv[:, :, 2] >= 70)
+    ).astype(np.uint8) * 255
+
+    _, dark_mask = cv2.threshold(
+        gray,
+        0,
+        255,
+        cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU
+    )
+    dark_mask = cv2.bitwise_and(dark_mask, cv2.bitwise_not(blue_mask))
+    dark_mask = cv2.morphologyEx(
+        dark_mask,
+        cv2.MORPH_OPEN,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (2, 2))
+    )
+    dark_mask = cv2.morphologyEx(
+        dark_mask,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (7, 3)),
+        iterations=1
+    )
+
+    y_values, x_values = np.where(dark_mask > 0)
+
+    if len(x_values) < 80:
+        return None
+
+    x1, x2 = np.percentile(x_values, [1, 99])
+    y1, y2 = np.percentile(y_values, [1, 99])
+    content_width = x2 - x1
+    content_height = y2 - y1
+
+    if content_width < width * 0.08 or content_height < height * 0.08:
+        return None
+
+    margin_x = max(width * 0.055, content_width * 0.18)
+    margin_top = max(height * 0.055, content_height * 0.14)
+    margin_bottom = max(height * 0.065, content_height * 0.18)
+    left = max(0, int(round(x1 - margin_x)))
+    right = min(width - 1, int(round(x2 + margin_x)))
+    top = max(0, int(round(y1 - margin_top)))
+    bottom = min(height - 1, int(round(y2 + margin_bottom)))
+
+    if right <= left or bottom <= top:
+        return None
+
+    quad = np.array(
+        [
+            [left, top],
+            [right, top],
+            [right, bottom],
+            [left, bottom]
+        ],
+        dtype=np.float32
+    )
+    scored = score_quad(quad, image, "content_layout_bbox", config)
+
+    if scored is None:
+        return None
+
+    scored["layout_pixels"] = int(len(x_values))
+
+    return scored
+
+
 def collect_candidates_from_masks(
         masks,
         processing_image,
@@ -1741,10 +1916,17 @@ def candidate_is_fast_acceptable(candidate, config):
     if candidate.get("image_frame_candidate", False):
         return False
 
-    if candidate.get("edge_touch_count", 0) >= 2 and candidate["area_ratio"] < 0.92:
+    if (
+            candidate.get("edge_touch_count", 0) >= 2
+            and candidate["area_ratio"] < 0.92
+            and not candidate.get("recoverable_edge_touch", False)
+    ):
         return False
 
-    if candidate.get("area_ratio", 0.0) < 0.18:
+    if candidate.get("area_ratio", 0.0) < config.min_full_document_area_ratio:
+        return False
+
+    if candidate.get("inner_slice_candidate", False):
         return False
 
     required_confidence = config.fast_accept_confidence
@@ -1822,6 +2004,17 @@ def detect_document_quad(image, config=None):
         )
 
     if not candidate_is_fast_acceptable(best_candidate(all_candidates), config):
+        stages_used.append("content_layout")
+        layout_candidate = content_layout_candidate(
+            processing_image,
+            config
+        )
+
+        if layout_candidate is not None:
+            layout_candidate["mask"] = "layout"
+            all_candidates.append(layout_candidate)
+
+    if not candidate_is_fast_acceptable(best_candidate(all_candidates), config):
         stages_used.append("slow_masks")
         slow_masks = build_detection_masks(
             processing_image,
@@ -1890,6 +2083,9 @@ def detect_document_quad(image, config=None):
             "area_ratio": item["area_ratio"],
             "bbox_width_ratio": item["bbox_width_ratio"],
             "bbox_height_ratio": item["bbox_height_ratio"],
+            "source_aspect_ratio": item.get("source_aspect_ratio"),
+            "inner_slice_candidate": item.get("inner_slice_candidate"),
+            "recoverable_edge_touch": item.get("recoverable_edge_touch"),
             "content_score": item.get("content_score"),
             "invoice_evidence_score": item.get("invoice_evidence_score"),
             "paper_score": item.get("paper_score"),
@@ -1900,6 +2096,8 @@ def detect_document_quad(image, config=None):
             "vertical_line_count": item.get("vertical_line_count"),
             "table_intersection_count": item.get("table_intersection_count"),
             "text_component_count": item.get("text_component_count"),
+            "blue_stamp_ratio": item.get("blue_stamp_ratio"),
+            "stamp_dominance_score": item.get("stamp_dominance_score"),
             "image_frame_candidate": item.get("image_frame_candidate"),
             "opposite_balance": item["opposite_balance"],
             "min_angle": item["min_angle"],
@@ -1919,6 +2117,7 @@ def detect_document_quad(image, config=None):
     clipped_or_partial = (
         best.get("edge_touch_count", 0) >= 2
         and best["area_ratio"] < 0.92
+        and not best.get("recoverable_edge_touch", False)
     )
     weak_content = best.get("content_score", 0.0) < config.min_content_score
     image_frame_candidate = bool(best.get("image_frame_candidate", False))
@@ -1954,6 +2153,9 @@ def detect_document_quad(image, config=None):
             "best_bbox_width_ratio": best["bbox_width_ratio"],
             "best_bbox_height_ratio": best["bbox_height_ratio"],
             "best_geometry_score": best["geometry_score"],
+            "best_source_aspect_ratio": best.get("source_aspect_ratio"),
+            "best_inner_slice_candidate": best.get("inner_slice_candidate"),
+            "best_recoverable_edge_touch": best.get("recoverable_edge_touch"),
             "best_content_score": best.get("content_score"),
             "best_invoice_evidence_score": best.get("invoice_evidence_score"),
             "best_paper_score": best.get("paper_score"),
@@ -1965,6 +2167,9 @@ def detect_document_quad(image, config=None):
             "best_table_intersection_count": best.get("table_intersection_count"),
             "best_text_component_count": best.get("text_component_count"),
             "best_text_component_score": best.get("text_component_score"),
+            "best_blue_stamp_ratio": best.get("blue_stamp_ratio"),
+            "best_largest_blue_component_ratio": best.get("largest_blue_component_ratio"),
+            "best_stamp_dominance_score": best.get("stamp_dominance_score"),
             "best_light_ratio": best.get("light_ratio"),
             "best_whiteish_ratio": best.get("whiteish_ratio"),
             "best_dark_ratio": best.get("dark_ratio"),
@@ -2026,7 +2231,7 @@ def limit_output_size(output_size, max_dim):
     )
 
 
-def rectify_perspective(image, quad, output_size=None):
+def rectify_perspective(image, quad, output_size=None, border_value=(0, 0, 0)):
     """Warp a quadrilateral document region to a rectangle."""
     ordered = order_quad_points(quad)
     width, height = output_size or output_size_from_quad(ordered)
@@ -2051,7 +2256,8 @@ def rectify_perspective(image, quad, output_size=None):
         transform,
         (width, height),
         flags=cv2.INTER_CUBIC,
-        borderMode=cv2.BORDER_REPLICATE
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=border_value
     )
 
     return warped, {
@@ -2114,6 +2320,88 @@ def rectify_image_file(path, output_path=None, config=None, save=False):
         "rectification": rectification_metadata,
         "saved": saved,
     }
+
+
+async def rectify_image_file_async(
+        path,
+        output_path=None,
+        config=None,
+        save=False,
+        executor=None
+):
+    """Async wrapper for processing one file in a background thread.
+
+    English:
+        OpenCV work is CPU-heavy, so async is useful mostly when processing
+        many files and letting a thread pool run them concurrently.
+
+    Persian:
+        برای یک تصویر تکی async معجزه سرعت نیست؛ کاربرد اصلی این تابع پردازش
+        چند تصویر به شکل همزمان در ThreadPool است.
+    """
+    loop = asyncio.get_running_loop()
+
+    return await loop.run_in_executor(
+        executor,
+        rectify_image_file,
+        path,
+        output_path,
+        config,
+        save
+    )
+
+
+async def rectify_image_files_async(
+        paths,
+        config=None,
+        save=False,
+        output_dir=None,
+        max_workers=None
+):
+    """Process several image files concurrently without blocking the caller."""
+    config = config or RectifierConfig()
+    path_list = [Path(path) for path in paths]
+    worker_count = max_workers or min(4, max(1, os.cpu_count() or 1))
+
+    def output_for(path):
+        if not save or output_dir is None:
+            return None
+
+        output_root = Path(output_dir)
+        return output_root / f"{path.stem}_rectified{path.suffix}"
+
+    with ThreadPoolExecutor(max_workers=worker_count) as executor:
+        tasks = [
+            rectify_image_file_async(
+                path,
+                output_path=output_for(path),
+                config=config,
+                save=save,
+                executor=executor
+            )
+            for path in path_list
+        ]
+
+        return await asyncio.gather(*tasks)
+
+
+def rectify_image_files_parallel(
+        paths,
+        config=None,
+        save=False,
+        output_dir=None,
+        max_workers=None
+):
+    """Synchronous helper that runs the async batch pipeline."""
+    return asyncio.run(
+        rectify_image_files_async(
+            paths,
+            config=config,
+            save=save,
+            output_dir=output_dir,
+            max_workers=max_workers
+        )
+    )
 
 
 def draw_detection_overlay(image, detection):
