@@ -18,16 +18,26 @@ from tkinter import ttk, messagebox
 import cv2
 
 from light_text_annotator import (
+    ANNOTATION_JSON,
     DEFAULT_DISPLAY_MAX_HEIGHT,
     DEFAULT_DISPLAY_MAX_WIDTH,
     DEFAULT_SAMPLE_RATIO,
     OUTPUT_ANNOTATION_DIR,
     RAW_FOLDER,
     box_to_json,
-    load_image_for_labeling,
     prepare_items,
+    read_image_unicode,
     save_annotations,
 )
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+IDE_AUTO_USE_EXISTING_SELECTION = True
+IDE_DEFAULT_SELECTION_JSON = os.path.join(
+    OUTPUT_ANNOTATION_DIR,
+    ANNOTATION_JSON
+)
+IDE_LABELING_OUTPUT_DIR = "annotations_labeling"
 
 
 class TextRegionAnnotationGUI:
@@ -41,8 +51,7 @@ class TextRegionAnnotationGUI:
             seed,
             display_max_width,
             display_max_height,
-            initial_zoom,
-            normalize_before_labeling=False
+            initial_zoom
     ):
         self.root = root
         self.items = items
@@ -52,7 +61,6 @@ class TextRegionAnnotationGUI:
         self.seed = seed
         self.display_max_width = display_max_width
         self.display_max_height = display_max_height
-        self.normalize_before_labeling = normalize_before_labeling
         self.fit_to_window = initial_zoom == "fit"
 
         self.executor = ThreadPoolExecutor(max_workers=2)
@@ -278,9 +286,8 @@ class TextRegionAnnotationGUI:
 
         image_path = self.image_path(self.current_item)
         self.image_load_future = self.executor.submit(
-            load_image_for_labeling,
-            image_path,
-            self.normalize_before_labeling
+            read_image_unicode,
+            image_path
         )
         self.root.after(50, self.check_image_load)
 
@@ -292,7 +299,7 @@ class TextRegionAnnotationGUI:
             self.root.after(50, self.check_image_load)
             return
 
-        image, normalization_metadata = self.image_load_future.result()
+        image = self.image_load_future.result()
         self.image_load_future = None
 
         if self.loading_index != self.current_index:
@@ -306,14 +313,10 @@ class TextRegionAnnotationGUI:
             return
 
         self.current_image = image
-        self.current_item["normalization"] = normalization_metadata
         height, width = image.shape[:2]
         self.current_item["width"] = width
         self.current_item["height"] = height
-        if self.normalize_before_labeling:
-            self.set_status("Ready - normalized in memory")
-        else:
-            self.set_status("Ready")
+        self.set_status("Ready")
         self.render_image()
         self.update_info_panel()
 
@@ -518,13 +521,6 @@ class TextRegionAnnotationGUI:
         if not self.current_item:
             return
 
-        normalization = self.current_item.get("normalization") or {}
-        view_mode = (
-            "normalized"
-            if normalization.get("mode") == "in_memory_before_labeling"
-            else "raw"
-        )
-
         self.progress_label.config(
             text=f"{self.current_index + 1}/{len(self.items)}"
         )
@@ -536,8 +532,7 @@ class TextRegionAnnotationGUI:
                 f"{self.current_item.get('width')} x "
                 f"{self.current_item.get('height')} | "
                 f"zoom: {self.display_scale * 100:.0f}% | "
-                f"status: {self.current_item.get('status')} | "
-                f"view: {view_mode}"
+                f"status: {self.current_item.get('status')}"
             )
         )
         self.refresh_box_list()
@@ -643,8 +638,7 @@ class TextRegionAnnotationGUI:
             self.output_dir,
             self.raw_folder,
             self.sample_ratio,
-            self.seed,
-            self.normalize_before_labeling
+            self.seed
         )
         self.update_summary()
 
@@ -702,6 +696,29 @@ class TextRegionAnnotationGUI:
         self.root.destroy()
 
 
+def apply_ide_friendly_defaults(args):
+    """Make PyCharm/IDE Run work without command-line arguments.
+
+    اگر فایل انتخاب نمونه‌ها وجود داشته باشد، GUI همان را به‌صورت خودکار
+    برای لیبل‌گذاری باز می‌کند و خروجی خام/دستی را جدا ذخیره می‌کند.
+    """
+    if not IDE_AUTO_USE_EXISTING_SELECTION:
+        return args
+
+    if args.selection_json:
+        return args
+
+    if not os.path.exists(IDE_DEFAULT_SELECTION_JSON):
+        return args
+
+    args.selection_json = IDE_DEFAULT_SELECTION_JSON
+
+    if args.output_dir == OUTPUT_ANNOTATION_DIR:
+        args.output_dir = IDE_LABELING_OUTPUT_DIR
+
+    return args
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Tkinter GUI for Phase-1 light text-region annotation"
@@ -739,14 +756,6 @@ def parse_args():
         help="Use actual size by default for sharper scanned text"
     )
     parser.add_argument(
-        "--normalize-before-labeling",
-        action="store_true",
-        help=(
-            "Normalize perspective/skew in memory before labeling. "
-            "No corrected image file is saved."
-        )
-    )
-    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Prepare annotation files without opening the GUI"
@@ -756,7 +765,8 @@ def parse_args():
 
 
 def main():
-    args = parse_args()
+    os.chdir(BASE_DIR)
+    args = apply_ide_friendly_defaults(parse_args())
 
     items, image_files = prepare_items(
         args.raw_folder,
@@ -770,10 +780,16 @@ def main():
     print(f"Selected {len(items)} images for light annotation")
 
     if not image_files:
-        print(
-            "No images found in the selected folder. "
-            "Check --raw-folder and try again."
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror(
+            "No images found",
+            (
+                "No images were found for labeling.\n\n"
+                "Check raw-picture and annotations/light_text_regions.json."
+            )
         )
+        root.destroy()
         return
 
     if args.dry_run:
@@ -782,8 +798,7 @@ def main():
             args.output_dir,
             args.raw_folder,
             args.sample_ratio,
-            args.seed,
-            args.normalize_before_labeling
+            args.seed
         )
         print("Dry run complete.")
         print("JSON:", paths[0])
@@ -802,8 +817,7 @@ def main():
         args.seed,
         args.display_max_width,
         args.display_max_height,
-        args.initial_zoom,
-        args.normalize_before_labeling
+        args.initial_zoom
     )
     root.mainloop()
 

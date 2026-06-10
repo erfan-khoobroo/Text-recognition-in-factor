@@ -107,43 +107,6 @@ def read_image_unicode(path):
     return cv2.imdecode(data, cv2.IMREAD_COLOR)
 
 
-def raw_image_metadata(image):
-    height, width = image.shape[:2]
-
-    return {
-        "mode": "raw_image",
-        "image_saved": 0,
-        "source_width": width,
-        "source_height": height,
-        "normalized_width": width,
-        "normalized_height": height,
-        "perspective_applied": 0,
-        "deskew_applied": 0,
-    }
-
-
-def load_image_for_labeling(path, normalize_before_labeling=False):
-    """Load image and optionally normalize it only in memory.
-
-    اگر normalize_before_labeling فعال باشد، تصویر فقط در حافظه اصلاح می‌شود
-    و هیچ فایل تصویری جدیدی ذخیره نمی‌شود.
-    """
-    image = read_image_unicode(path)
-
-    if image is None:
-        return None, None
-
-    if not normalize_before_labeling:
-        return image, raw_image_metadata(image)
-
-    from annotation_image_normalizer import normalize_image_for_labeling
-
-    return normalize_image_for_labeling(
-        image,
-        image_path=path
-    )
-
-
 def resize_for_display(image, max_width, max_height):
     h, w = image.shape[:2]
 
@@ -360,27 +323,7 @@ def create_summary(items):
     }
 
 
-def normalization_csv_values(item):
-    metadata = item.get("normalization") or {}
-
-    return [
-        metadata.get("mode", "raw_image"),
-        metadata.get("image_saved", 0),
-        metadata.get("perspective_applied", 0),
-        metadata.get("deskew_applied", 0),
-        metadata.get("skew_before", ""),
-        metadata.get("skew_after", "")
-    ]
-
-
-def save_annotations(
-        items,
-        output_dir,
-        raw_folder,
-        sample_ratio,
-        seed,
-        normalize_before_labeling=False
-):
+def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
     ensure_output_dir(output_dir)
 
     summary = create_summary(items)
@@ -395,15 +338,6 @@ def save_annotations(
         "raw_folder": normalize_path(raw_folder),
         "sample_ratio": sample_ratio,
         "seed": seed,
-        "image_processing": {
-            "normalize_before_labeling": bool(normalize_before_labeling),
-            "corrected_image_saved": False,
-            "box_coordinate_space": (
-                "in_memory_normalized_image"
-                if normalize_before_labeling
-                else "raw_image"
-            )
-        },
         "label_schema": {
             "label": "text_region",
             "description": (
@@ -435,12 +369,6 @@ def save_annotations(
                 "image_width",
                 "image_height",
                 "status",
-                "normalization_mode",
-                "normalized_image_saved",
-                "perspective_applied",
-                "deskew_applied",
-                "skew_before",
-                "skew_after",
                 "box_index",
                 "label",
                 "x",
@@ -458,18 +386,15 @@ def save_annotations(
             boxes = item.get("boxes", [])
 
             if not boxes:
-                base_row = [
-                    item.get("image_id"),
-                    item.get("relative_path"),
-                    item.get("group_name"),
-                    item.get("file_name"),
-                    item.get("width"),
-                    item.get("height"),
-                    item.get("status"),
-                ] + normalization_csv_values(item)
-
                 writer.writerow(
-                    base_row + [
+                    [
+                        item.get("image_id"),
+                        item.get("relative_path"),
+                        item.get("group_name"),
+                        item.get("file_name"),
+                        item.get("width"),
+                        item.get("height"),
+                        item.get("status"),
                         "",
                         "",
                         "",
@@ -485,18 +410,15 @@ def save_annotations(
                 continue
 
             for index, box in enumerate(boxes, start=1):
-                base_row = [
-                    item.get("image_id"),
-                    item.get("relative_path"),
-                    item.get("group_name"),
-                    item.get("file_name"),
-                    item.get("width"),
-                    item.get("height"),
-                    item.get("status"),
-                ] + normalization_csv_values(item)
-
                 writer.writerow(
-                    base_row + [
+                    [
+                        item.get("image_id"),
+                        item.get("relative_path"),
+                        item.get("group_name"),
+                        item.get("file_name"),
+                        item.get("width"),
+                        item.get("height"),
+                        item.get("status"),
                         index,
                         box.get("label"),
                         box.get("x"),
@@ -530,8 +452,7 @@ class LightTextAnnotator:
             sample_ratio,
             seed,
             display_max_width,
-            display_max_height,
-            normalize_before_labeling=False
+            display_max_height
     ):
         self.items = items
         self.raw_folder = raw_folder
@@ -540,7 +461,6 @@ class LightTextAnnotator:
         self.seed = seed
         self.display_max_width = display_max_width
         self.display_max_height = display_max_height
-        self.normalize_before_labeling = normalize_before_labeling
         self.current_index = 0
         self.current_item = None
         self.current_image = None
@@ -662,10 +582,8 @@ class LightTextAnnotator:
 
     def load_current_image(self):
         self.current_item = self.items[self.current_index]
-        image_path = self.image_path(self.current_item)
-        image, normalization_metadata = load_image_for_labeling(
-            image_path,
-            self.normalize_before_labeling
+        image = read_image_unicode(
+            self.image_path(self.current_item)
         )
 
         if image is None:
@@ -674,7 +592,6 @@ class LightTextAnnotator:
             return False
 
         self.current_image = image
-        self.current_item["normalization"] = normalization_metadata
         self.display_image, self.display_scale = resize_for_display(
             image,
             self.display_max_width,
@@ -693,8 +610,7 @@ class LightTextAnnotator:
             self.output_dir,
             self.raw_folder,
             self.sample_ratio,
-            self.seed,
-            self.normalize_before_labeling
+            self.seed
         )
 
     def run(self):
@@ -837,14 +753,6 @@ def parse_args():
         default=DEFAULT_DISPLAY_MAX_HEIGHT
     )
     parser.add_argument(
-        "--normalize-before-labeling",
-        action="store_true",
-        help=(
-            "Normalize perspective/skew in memory before labeling. "
-            "No corrected image file is saved."
-        )
-    )
-    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Create/update annotation files without opening the GUI"
@@ -883,8 +791,7 @@ def main():
             args.output_dir,
             args.raw_folder,
             args.sample_ratio,
-            args.seed,
-            args.normalize_before_labeling
+            args.seed
         )
         print("Dry run complete.")
         print("JSON:", paths[0])
@@ -899,8 +806,7 @@ def main():
         args.sample_ratio,
         args.seed,
         args.display_max_width,
-        args.display_max_height,
-        args.normalize_before_labeling
+        args.display_max_height
     )
     annotator.run()
 
