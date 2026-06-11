@@ -51,6 +51,13 @@ class RectifierConfig:
     min_document_light_ratio: float = 0.22
     min_full_document_area_ratio: float = 0.18
     min_full_document_width_ratio: float = 0.42
+    completion_edge_margin_ratio: float = 0.018
+    completion_outside_padding_ratio: float = 0.045
+    completion_min_clipped_sides: int = 2
+    max_derived_source_candidates: int = 8
+    margin_expansion_factors: tuple = field(
+        default_factory=lambda: (1.24, 1.44)
+    )
     background_suppression_strength: float = 0.55
     document_lift_strength: float = 35.0
     preview_rectified_max_dim: int = 1400
@@ -852,6 +859,22 @@ def inner_region(array, margin_ratio=0.035):
     return array[margin_y:height - margin_y, margin_x:width - margin_x]
 
 
+def border_ring_region(array, margin_ratio=0.08):
+    height, width = array.shape[:2]
+    margin_x = max(1, int(round(width * margin_ratio)))
+    margin_y = max(1, int(round(height * margin_ratio)))
+    mask = np.zeros((height, width), dtype=bool)
+    mask[:margin_y, :] = True
+    mask[-margin_y:, :] = True
+    mask[:, :margin_x] = True
+    mask[:, -margin_x:] = True
+
+    if array.ndim == 2:
+        return array[mask]
+
+    return array[mask, :]
+
+
 def count_long_line_components(mask, min_width=1, min_height=1, min_area=12):
     if mask is None or mask.size == 0:
         return 0
@@ -988,6 +1011,9 @@ def invoice_content_features(image, quad, config):
             "blue_stamp_ratio": 0.0,
             "largest_blue_component_ratio": 0.0,
             "stamp_dominance_score": 0.0,
+            "colored_form_score": 0.0,
+            "content_extent_score": 0.0,
+            "dark_border_ratio": 0.0,
             "analysis_width": 0,
             "analysis_height": 0,
             "mostly_blank": True,
@@ -998,6 +1024,8 @@ def invoice_content_features(image, quad, config):
     hsv = cv2.cvtColor(warped, cv2.COLOR_BGR2HSV)
     gray_inner = inner_region(gray)
     hsv_inner = inner_region(hsv)
+    gray_ring = border_ring_region(gray)
+    hsv_ring = border_ring_region(hsv)
 
     light_ratio = float(np.mean(gray_inner >= 165))
     very_light_ratio = float(np.mean(gray_inner >= 205))
@@ -1010,9 +1038,28 @@ def invoice_content_features(image, quad, config):
         & (hsv_inner[:, :, 1] >= 45)
         & (hsv_inner[:, :, 2] >= 70)
     ).astype(np.uint8) * 255
+    blue_mask_ring = (
+        (hsv_ring[:, 0] >= 85)
+        & (hsv_ring[:, 0] <= 140)
+        & (hsv_ring[:, 1] >= 45)
+        & (hsv_ring[:, 2] >= 70)
+    )
+    colored_mask_ring = (
+        (hsv_ring[:, 1] >= 38)
+        & (hsv_ring[:, 2] >= 75)
+    )
     blue_ratio = float(np.count_nonzero(blue_mask_inner)) / max(
         blue_mask_inner.size,
         1
+    )
+    blue_border_ratio = float(np.mean(blue_mask_ring))
+    colored_border_ratio = float(np.mean(colored_mask_ring))
+    dark_border_ratio = float(np.mean(gray_ring <= 58))
+    colored_form_score = clamp01(
+        max(
+            blue_border_ratio / 0.24,
+            colored_border_ratio / 0.36
+        )
     )
     largest_blue_component = largest_component_area_ratio(blue_mask_inner)
     stamp_dominance_score = clamp01(
@@ -1021,6 +1068,7 @@ def invoice_content_features(image, quad, config):
             (largest_blue_component - 0.015) / 0.10
         )
     )
+    stamp_dominance_score *= (1.0 - 0.70 * colored_form_score)
     dark_ratio = float(np.mean(gray_inner <= 120))
     mean_value = float(np.mean(gray_inner)) / 255.0
     contrast_value = float(np.std(gray_inner)) / 90.0
@@ -1103,6 +1151,30 @@ def invoice_content_features(image, quad, config):
         cv2.bitwise_not(table_lines_for_text)
     )
     text_component_count = count_text_like_components(text_mask)
+    content_presence_mask = cv2.bitwise_or(
+        cv2.bitwise_or(table_lines_inner, text_mask),
+        inner_region(ink_mask, margin_ratio=0.08)
+    )
+    content_y, content_x = np.where(content_presence_mask > 0)
+
+    if len(content_x) >= 10:
+        content_bbox_area = (
+            (float(np.max(content_x) - np.min(content_x) + 1))
+            * (float(np.max(content_y) - np.min(content_y) + 1))
+        )
+        content_extent_ratio = content_bbox_area / max(
+            content_presence_mask.size,
+            1
+        )
+    else:
+        content_extent_ratio = 0.0
+    content_extent_score = ratio_window_score(
+        content_extent_ratio,
+        0.05,
+        0.24,
+        0.96,
+        1.01
+    )
 
     edges = auto_canny(blurred)
     edge_ratio = float(np.count_nonzero(inner_region(edges))) / max(
@@ -1141,8 +1213,9 @@ def invoice_content_features(image, quad, config):
         + (0.16 * ink_score)
         + (0.24 * table_score)
         + (0.18 * text_component_score)
-        + (0.08 * edge_score)
-        + (0.04 * contrast_score)
+        + (0.06 * edge_score)
+        + (0.04 * content_extent_score)
+        + (0.02 * contrast_score)
     )
     invoice_evidence_score = max(
         table_score,
@@ -1163,6 +1236,14 @@ def invoice_content_features(image, quad, config):
         content_score *= 0.55
     elif stamp_dominance_score > 0.25 and text_component_count < 80:
         content_score *= 0.75
+
+    if dark_border_ratio > 0.48 and content_extent_score < 0.48:
+        content_score *= 0.62
+    elif dark_border_ratio > 0.35 and content_extent_score < 0.28:
+        content_score *= 0.78
+
+    if colored_form_score > 0.55 and invoice_evidence_score > 0.45:
+        content_score = clamp01(content_score + 0.05)
 
     if mostly_blank:
         content_score *= 0.45
@@ -1188,6 +1269,9 @@ def invoice_content_features(image, quad, config):
         "blue_stamp_ratio": round(float(blue_ratio), 4),
         "largest_blue_component_ratio": round(float(largest_blue_component), 4),
         "stamp_dominance_score": round(float(stamp_dominance_score), 4),
+        "colored_form_score": round(float(colored_form_score), 4),
+        "content_extent_score": round(float(content_extent_score), 4),
+        "dark_border_ratio": round(float(dark_border_ratio), 4),
         "analysis_width": int(width),
         "analysis_height": int(height),
         "mostly_blank": bool(mostly_blank),
@@ -1197,8 +1281,15 @@ def invoice_content_features(image, quad, config):
 def score_quad(quad, image, method, config):
     """Score a quadrilateral as a likely invoice/document rectangle."""
     height, width = image.shape[:2]
-    ordered = order_quad_points(quad)
-    ordered = clip_quad_to_image(ordered, width, height)
+    ordered_source = order_quad_points(quad)
+    ordered = clip_quad_to_image(ordered_source, width, height)
+    outside_points = (
+        (ordered_source[:, 0] < 0)
+        | (ordered_source[:, 1] < 0)
+        | (ordered_source[:, 0] > width - 1)
+        | (ordered_source[:, 1] > height - 1)
+    )
+    source_outside_count = int(np.count_nonzero(outside_points))
 
     area_ratio = polygon_area(ordered) / max(width * height, 1)
     bbox_width_ratio, bbox_height_ratio = quad_bbox_ratios(
@@ -1228,21 +1319,21 @@ def score_quad(quad, image, method, config):
     if bbox_height_ratio < config.min_bbox_height_ratio:
         return None
 
-    contour_for_convexity = ordered.astype(np.float32).reshape((-1, 1, 2))
+    contour_for_convexity = ordered_source.astype(np.float32).reshape((-1, 1, 2))
 
     if not cv2.isContourConvex(contour_for_convexity):
         return None
 
-    top = edge_length(ordered[0], ordered[1])
-    right = edge_length(ordered[1], ordered[2])
-    bottom = edge_length(ordered[2], ordered[3])
-    left = edge_length(ordered[3], ordered[0])
+    top = edge_length(ordered_source[0], ordered_source[1])
+    right = edge_length(ordered_source[1], ordered_source[2])
+    bottom = edge_length(ordered_source[2], ordered_source[3])
+    left = edge_length(ordered_source[3], ordered_source[0])
     min_edge = min(top, right, bottom, left)
 
     if min_edge < 20:
         return None
 
-    angles = corner_angles(ordered)
+    angles = corner_angles(ordered_source)
     min_angle = min(angles)
     max_angle = max(angles)
 
@@ -1297,6 +1388,8 @@ def score_quad(quad, image, method, config):
         "hough_standard": 0.05,
         "lsd_dominant_lines": 0.07,
         "content_layout_bbox": 0.02,
+        "clipped_side_completion": 0.06,
+        "margin_expanded_document": 0.055,
     }.get(method, 0.0)
 
     confidence = (
@@ -1325,6 +1418,13 @@ def score_quad(quad, image, method, config):
     if content.get("stamp_dominance_score", 0.0) > 0.35:
         confidence *= 0.72
 
+    if (
+            content.get("colored_form_score", 0.0) > 0.55
+            and content.get("invoice_evidence_score", 0.0) > 0.55
+            and area_ratio >= config.min_full_document_area_ratio
+    ):
+        confidence += 0.045
+
     recoverable_edge_touch = (
         edge_touch_count >= 2
         and area_ratio >= config.min_full_document_area_ratio
@@ -1347,9 +1447,15 @@ def score_quad(quad, image, method, config):
 
     if inner_slice_candidate:
         if content.get("invoice_evidence_score", 0.0) >= 0.85:
-            confidence *= 0.68
+            confidence *= 0.52
         else:
-            confidence *= 0.50
+            confidence *= 0.40
+
+    if (
+            content.get("content_extent_score", 0.0) < 0.24
+            and area_ratio > 0.42
+    ):
+        confidence *= 0.68
 
     if image_frame_candidate:
         if (
@@ -1363,7 +1469,8 @@ def score_quad(quad, image, method, config):
     confidence = float(np.clip(confidence, 0.0, 1.0))
 
     return {
-        "quad": ordered,
+        "quad": ordered_source,
+        "visible_quad": ordered,
         "confidence": confidence,
         "area_ratio": round(float(area_ratio), 4),
         "bbox_width_ratio": round(float(bbox_width_ratio), 4),
@@ -1376,6 +1483,7 @@ def score_quad(quad, image, method, config):
         "min_angle": round(float(min_angle), 2),
         "max_angle": round(float(max_angle), 2),
         "edge_touch_count": int(edge_touch_count),
+        "source_outside_count": source_outside_count,
         "image_frame_candidate": bool(image_frame_candidate),
         "method": method,
         **content,
@@ -1427,6 +1535,260 @@ def intersect_lines(line_a, line_b):
     y_value = ((c1 * a2) - (c2 * a1)) / denominator
 
     return np.array([x_value, y_value], dtype=np.float32)
+
+
+def shifted_side_line(point_a, point_b, shift):
+    point_a = np.asarray(point_a, dtype=np.float32) + shift
+    point_b = np.asarray(point_b, dtype=np.float32) + shift
+
+    return line_from_segment(
+        point_a[0],
+        point_a[1],
+        point_b[0],
+        point_b[1]
+    )
+
+
+def completed_quad_from_clipped_sides(scored, image_shape, config):
+    """Extend clipped document sides outside the image and intersect them.
+
+    English:
+        When an invoice corner is outside the camera frame, the visible polygon
+        should not collapse to an inner table. We extend only sides touching
+        the image border and let warpPerspective fill the missing area black.
+
+    Persian:
+        وقتی گوشه فاکتور داخل عکس نیست، ضلع‌های چسبیده به لبه تصویر کمی بیرون
+        عکس ادامه داده می‌شوند و محل برخوردشان گوشه تخمینی فاکتور می‌شود.
+    """
+    height, width = image_shape[:2]
+    visible_quad = np.asarray(
+        scored.get("visible_quad", scored["quad"]),
+        dtype=np.float32
+    )
+    visible_quad = order_quad_points(visible_quad)
+
+    if scored.get("edge_touch_count", 0) <= 0:
+        return None
+
+    if scored.get("inner_slice_candidate", False):
+        return None
+
+    margin = max(2.0, min(width, height) * config.completion_edge_margin_ratio)
+    pad_x = max(8.0, width * config.completion_outside_padding_ratio)
+    pad_y = max(8.0, height * config.completion_outside_padding_ratio)
+
+    left_clipped = min(visible_quad[0, 0], visible_quad[3, 0]) <= margin
+    right_clipped = max(visible_quad[1, 0], visible_quad[2, 0]) >= (
+        width - 1 - margin
+    )
+    top_clipped = min(visible_quad[0, 1], visible_quad[1, 1]) <= margin
+    bottom_clipped = max(visible_quad[2, 1], visible_quad[3, 1]) >= (
+        height - 1 - margin
+    )
+    clipped_side_count = sum(
+        int(value)
+        for value in (
+            left_clipped,
+            right_clipped,
+            top_clipped,
+            bottom_clipped
+        )
+    )
+
+    if not (left_clipped or right_clipped or top_clipped or bottom_clipped):
+        return None
+
+    adjacent_clipped = (
+        (top_clipped and left_clipped)
+        or (top_clipped and right_clipped)
+        or (bottom_clipped and left_clipped)
+        or (bottom_clipped and right_clipped)
+    )
+
+    if clipped_side_count == 4:
+        return None
+
+    if clipped_side_count < config.completion_min_clipped_sides:
+        return None
+
+    if not adjacent_clipped:
+        return None
+
+    zero_shift = np.array([0.0, 0.0], dtype=np.float32)
+    top_shift = np.array(
+        [0.0, -pad_y if top_clipped else 0.0],
+        dtype=np.float32
+    )
+    right_shift = np.array(
+        [pad_x if right_clipped else 0.0, 0.0],
+        dtype=np.float32
+    )
+    bottom_shift = np.array(
+        [0.0, pad_y if bottom_clipped else 0.0],
+        dtype=np.float32
+    )
+    left_shift = np.array(
+        [-pad_x if left_clipped else 0.0, 0.0],
+        dtype=np.float32
+    )
+
+    if np.allclose(top_shift, zero_shift):
+        top_line = shifted_side_line(visible_quad[0], visible_quad[1], zero_shift)
+    else:
+        top_line = shifted_side_line(visible_quad[0], visible_quad[1], top_shift)
+
+    if np.allclose(right_shift, zero_shift):
+        right_line = shifted_side_line(visible_quad[1], visible_quad[2], zero_shift)
+    else:
+        right_line = shifted_side_line(visible_quad[1], visible_quad[2], right_shift)
+
+    if np.allclose(bottom_shift, zero_shift):
+        bottom_line = shifted_side_line(visible_quad[3], visible_quad[2], zero_shift)
+    else:
+        bottom_line = shifted_side_line(visible_quad[3], visible_quad[2], bottom_shift)
+
+    if np.allclose(left_shift, zero_shift):
+        left_line = shifted_side_line(visible_quad[0], visible_quad[3], zero_shift)
+    else:
+        left_line = shifted_side_line(visible_quad[0], visible_quad[3], left_shift)
+
+    top_left = intersect_lines(top_line, left_line)
+    top_right = intersect_lines(top_line, right_line)
+    bottom_right = intersect_lines(bottom_line, right_line)
+    bottom_left = intersect_lines(bottom_line, left_line)
+    points = [top_left, top_right, bottom_right, bottom_left]
+
+    if any(point is None for point in points):
+        return None
+
+    completed = np.array(points, dtype=np.float32)
+
+    if len(np.unique(completed.round(decimals=2), axis=0)) < 4:
+        return None
+
+    visible_area = polygon_area(visible_quad)
+    completed_visible_area = polygon_area(
+        clip_quad_to_image(completed, width, height)
+    )
+
+    if completed_visible_area < visible_area * 0.96:
+        return None
+
+    return completed
+
+
+def completion_candidates_from_scored(candidates, image, config):
+    completion_candidates = []
+    source_candidates = sorted(
+        candidates,
+        key=lambda item: item.get("confidence", 0.0),
+        reverse=True
+    )[:config.max_derived_source_candidates]
+
+    for candidate in source_candidates:
+        completed_quad = completed_quad_from_clipped_sides(
+            candidate,
+            image.shape,
+            config
+        )
+
+        if completed_quad is None:
+            continue
+
+        scored = score_quad(
+            completed_quad,
+            image,
+            "clipped_side_completion",
+            config
+        )
+
+        if scored is None:
+            continue
+
+        if scored.get("source_outside_count", 0) >= 4:
+            continue
+
+        source_mask = candidate.get("mask", "unknown")
+        scored["mask"] = f"{source_mask}_completion"
+        scored["completed_from"] = candidate.get("method")
+        scored["completed_from_mask"] = source_mask
+        completion_candidates.append(scored)
+
+    return completion_candidates
+
+
+def expand_quad_about_center(quad, factor):
+    ordered = order_quad_points(quad)
+    center = np.mean(ordered, axis=0)
+
+    return (center + ((ordered - center) * float(factor))).astype(np.float32)
+
+
+def margin_expansion_candidates_from_scored(candidates, image, config):
+    expanded_candidates = []
+    source_candidates = sorted(
+        candidates,
+        key=lambda item: item.get("confidence", 0.0),
+        reverse=True
+    )[:config.max_derived_source_candidates]
+
+    for candidate in source_candidates:
+        if candidate.get("image_frame_candidate", False):
+            continue
+
+        if candidate.get("area_ratio", 0.0) >= 0.78:
+            continue
+
+        if (
+                candidate.get("confidence", 0.0) >= config.fast_accept_confidence
+                and candidate.get("area_ratio", 0.0) >= 0.35
+                and not candidate.get("inner_slice_candidate", False)
+        ):
+            continue
+
+        if candidate.get("source_outside_count", 0) > 0:
+            continue
+
+        strong_internal_evidence = (
+            candidate.get("invoice_evidence_score", 0.0) >= 0.65
+            and candidate.get("content_score", 0.0) >= 0.42
+        )
+        likely_inner_document = (
+            candidate.get("inner_slice_candidate", False)
+            or candidate.get("area_ratio", 0.0) < 0.36
+            or candidate.get("content_extent_score", 1.0) < 0.34
+        )
+
+        if not (strong_internal_evidence and likely_inner_document):
+            continue
+
+        for factor in config.margin_expansion_factors:
+            expanded_quad = expand_quad_about_center(
+                candidate.get("visible_quad", candidate["quad"]),
+                factor
+            )
+            scored = score_quad(
+                expanded_quad,
+                image,
+                "margin_expanded_document",
+                config
+            )
+
+            if scored is None:
+                continue
+
+            if scored["area_ratio"] <= candidate.get("area_ratio", 0.0) * 1.08:
+                continue
+
+            source_mask = candidate.get("mask", "unknown")
+            scored["mask"] = f"{source_mask}_expanded"
+            scored["expanded_from"] = candidate.get("method")
+            scored["expanded_from_mask"] = source_mask
+            scored["expansion_factor"] = float(factor)
+            expanded_candidates.append(scored)
+
+    return expanded_candidates
 
 
 def hough_candidate_from_edges(mask, image, config):
@@ -1863,16 +2225,17 @@ def collect_candidates_from_masks(
         include_standard_hough=False
 ):
     candidates = []
+    base_candidates = []
 
     for mask_name, mask in masks:
-        candidates.extend(
-            contour_candidates_from_mask(
-                mask,
-                processing_image,
-                mask_name,
-                config
-            )
+        mask_candidates = contour_candidates_from_mask(
+            mask,
+            processing_image,
+            mask_name,
+            config
         )
+        candidates.extend(mask_candidates)
+        base_candidates.extend(mask_candidates)
 
         if include_hough:
             candidate = hough_candidate_from_edges(
@@ -1884,6 +2247,7 @@ def collect_candidates_from_masks(
             if candidate is not None:
                 candidate["mask"] = mask_name
                 candidates.append(candidate)
+                base_candidates.append(candidate)
 
         if include_standard_hough:
             standard_candidate = hough_standard_candidate_from_edges(
@@ -1895,6 +2259,22 @@ def collect_candidates_from_masks(
             if standard_candidate is not None:
                 standard_candidate["mask"] = mask_name
                 candidates.append(standard_candidate)
+                base_candidates.append(standard_candidate)
+
+    candidates.extend(
+        completion_candidates_from_scored(
+            base_candidates,
+            processing_image,
+            config
+        )
+    )
+    candidates.extend(
+        margin_expansion_candidates_from_scored(
+            base_candidates,
+            processing_image,
+            config
+        )
+    )
 
     return candidates
 
@@ -1914,6 +2294,9 @@ def candidate_is_fast_acceptable(candidate, config):
         return False
 
     if candidate.get("image_frame_candidate", False):
+        return False
+
+    if candidate.get("source_outside_count", 0) >= 4:
         return False
 
     if (
@@ -2086,6 +2469,12 @@ def detect_document_quad(image, config=None):
             "source_aspect_ratio": item.get("source_aspect_ratio"),
             "inner_slice_candidate": item.get("inner_slice_candidate"),
             "recoverable_edge_touch": item.get("recoverable_edge_touch"),
+            "source_outside_count": item.get("source_outside_count"),
+            "completed_from": item.get("completed_from"),
+            "completed_from_mask": item.get("completed_from_mask"),
+            "expanded_from": item.get("expanded_from"),
+            "expanded_from_mask": item.get("expanded_from_mask"),
+            "expansion_factor": item.get("expansion_factor"),
             "content_score": item.get("content_score"),
             "invoice_evidence_score": item.get("invoice_evidence_score"),
             "paper_score": item.get("paper_score"),
@@ -2098,6 +2487,9 @@ def detect_document_quad(image, config=None):
             "text_component_count": item.get("text_component_count"),
             "blue_stamp_ratio": item.get("blue_stamp_ratio"),
             "stamp_dominance_score": item.get("stamp_dominance_score"),
+            "colored_form_score": item.get("colored_form_score"),
+            "content_extent_score": item.get("content_extent_score"),
+            "dark_border_ratio": item.get("dark_border_ratio"),
             "image_frame_candidate": item.get("image_frame_candidate"),
             "opposite_balance": item["opposite_balance"],
             "min_angle": item["min_angle"],
@@ -2108,11 +2500,16 @@ def detect_document_quad(image, config=None):
     ]
     best_quad_original = scale_quad_to_original(best["quad"], scale)
     best_quad_original = order_quad_points(best_quad_original)
-    best_quad_original = clip_quad_to_image(
-        best_quad_original,
-        original_width,
-        original_height
-    )
+
+    if not (
+            best.get("source_outside_count", 0) > 0
+            or best.get("method") == "clipped_side_completion"
+    ):
+        best_quad_original = clip_quad_to_image(
+            best_quad_original,
+            original_width,
+            original_height
+        )
 
     clipped_or_partial = (
         best.get("edge_touch_count", 0) >= 2
@@ -2156,6 +2553,12 @@ def detect_document_quad(image, config=None):
             "best_source_aspect_ratio": best.get("source_aspect_ratio"),
             "best_inner_slice_candidate": best.get("inner_slice_candidate"),
             "best_recoverable_edge_touch": best.get("recoverable_edge_touch"),
+            "best_source_outside_count": best.get("source_outside_count"),
+            "best_completed_from": best.get("completed_from"),
+            "best_completed_from_mask": best.get("completed_from_mask"),
+            "best_expanded_from": best.get("expanded_from"),
+            "best_expanded_from_mask": best.get("expanded_from_mask"),
+            "best_expansion_factor": best.get("expansion_factor"),
             "best_content_score": best.get("content_score"),
             "best_invoice_evidence_score": best.get("invoice_evidence_score"),
             "best_paper_score": best.get("paper_score"),
@@ -2170,6 +2573,9 @@ def detect_document_quad(image, config=None):
             "best_blue_stamp_ratio": best.get("blue_stamp_ratio"),
             "best_largest_blue_component_ratio": best.get("largest_blue_component_ratio"),
             "best_stamp_dominance_score": best.get("stamp_dominance_score"),
+            "best_colored_form_score": best.get("colored_form_score"),
+            "best_content_extent_score": best.get("content_extent_score"),
+            "best_dark_border_ratio": best.get("dark_border_ratio"),
             "best_light_ratio": best.get("light_ratio"),
             "best_whiteish_ratio": best.get("whiteish_ratio"),
             "best_dark_ratio": best.get("dark_ratio"),
