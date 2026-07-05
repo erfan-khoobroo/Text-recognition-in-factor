@@ -1,0 +1,1937 @@
+{
+    "version": "1.0",
+    "purpose": "rectified_invoice_text_box_labeling_selection",
+    "created_at": "2026-07-01T20:21:53",
+    "raw_folder": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260701_195817\\_temp_rectified_images",
+    "items": [
+        {
+            "relative_path": "00001_IMG_۲۰۲۶۰۶۰۹_۱۲۱۲۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00002_IMG_۲۰۲۶۰۶۰۹_۱۲۱۲۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00003_IMG_۲۰۲۶۰۶۰۹_۱۲۱۲۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00004_IMG_۲۰۲۶۰۶۰۹_۱۲۱۲۴۰_rectified.png"
+        },
+        {
+            "relative_path": "00005_IMG_۲۰۲۶۰۶۰۹_۱۲۱۲۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00006_IMG_۲۰۲۶۰۶۰۹_۱۲۱۲۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00007_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00008_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00009_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00010_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00011_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00012_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00013_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00014_IMG_۲۰۲۶۰۶۰۹_۱۲۱۴۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00015_IMG_۲۰۲۶۰۶۰۹_۱۲۱۴۳۰_rectified.png"
+        },
+        {
+            "relative_path": "00016_IMG_۲۰۲۶۰۶۰۹_۱۲۱۴۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00017_IMG_۲۰۲۶۰۶۰۹_۱۲۱۴۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00018_IMG_۲۰۲۶۰۶۰۹_۱۲۱۵۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00019_IMG_۲۰۲۶۰۶۰۹_۱۲۱۵۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00020_IMG_۲۰۲۶۰۶۰۹_۱۲۱۵۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00021_IMG_۲۰۲۶۰۶۰۹_۱۲۱۵۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00022_IMG_۲۰۲۶۰۶۰۹_۱۲۱۸۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00023_IMG_۲۰۲۶۰۶۰۹_۱۲۱۸۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00024_IMG_۲۰۲۶۰۶۰۹_۱۲۱۸۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00025_IMG_۲۰۲۶۰۶۰۹_۱۲۱۸۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00026_IMG_۲۰۲۶۰۶۰۹_۱۲۱۹۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00027_IMG_۲۰۲۶۰۶۰۹_۱۲۱۹۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00028_IMG_۲۰۲۶۰۶۰۹_۱۲۱۹۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00029_IMG_۲۰۲۶۰۶۰۹_۱۲۱۹۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00030_IMG_۲۰۲۶۰۶۰۹_۱۲۱۹۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00031_IMG_۲۰۲۶۰۶۰۹_۱۲۲۰۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00032_IMG_۲۰۲۶۰۶۰۹_۱۲۲۰۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00033_IMG_۲۰۲۶۰۶۰۹_۱۲۲۰۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00034_IMG_۲۰۲۶۰۶۰۹_۱۲۲۰۱۴_rectified.png"
+        },
+        {
+            "relative_path": "00035_IMG_۲۰۲۶۰۶۰۹_۱۲۲۱۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00036_IMG_۲۰۲۶۰۶۰۹_۱۲۲۱۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00037_IMG_۲۰۲۶۰۶۰۹_۱۲۲۱۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00038_IMG_۲۰۲۶۰۶۰۹_۱۲۲۱۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00039_IMG_۲۰۲۶۰۶۰۹_۱۲۲۲۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00040_IMG_۲۰۲۶۰۶۰۹_۱۲۲۲۲۷_rectified.png"
+        },
+        {
+            "relative_path": "00041_IMG_۲۰۲۶۰۶۰۹_۱۲۲۳۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00042_IMG_۲۰۲۶۰۶۰۹_۱۲۲۳۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00043_IMG_۲۰۲۶۰۶۰۹_۱۲۲۳۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00044_IMG_۲۰۲۶۰۶۰۹_۱۲۲۳۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00045_IMG_۲۰۲۶۰۶۰۹_۱۲۲۳۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00046_IMG_۲۰۲۶۰۶۰۹_۱۲۲۳۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00047_IMG_۲۰۲۶۰۶۰۹_۱۲۲۴۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00048_IMG_۲۰۲۶۰۶۰۹_۱۲۲۴۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00049_IMG_۲۰۲۶۰۶۰۹_۱۲۲۴۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00050_IMG_۲۰۲۶۰۶۰۹_۱۲۲۴۳۰_rectified.png"
+        },
+        {
+            "relative_path": "00051_IMG_۲۰۲۶۰۶۰۹_۱۲۲۴۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00052_IMG_۲۰۲۶۰۶۰۹_۱۲۲۴۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00053_IMG_۲۰۲۶۰۶۰۹_۱۲۲۴۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00054_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۰۴_rectified.png"
+        },
+        {
+            "relative_path": "00055_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00056_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00057_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00058_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00059_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00060_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00061_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00062_IMG_۲۰۲۶۰۶۰۹_۱۲۲۶۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00063_IMG_۲۰۲۶۰۶۰۹_۱۲۲۶۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00064_IMG_۲۰۲۶۰۶۰۹_۱۲۲۶۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00065_IMG_۲۰۲۶۰۶۰۹_۱۲۲۶۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00066_IMG_۲۰۲۶۰۶۰۹_۱۲۲۶۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00067_IMG_۲۰۲۶۰۶۰۹_۱۲۲۶۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00068_IMG_۲۰۲۶۰۶۰۹_۱۲۲۶۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00069_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00070_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00071_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۱۴_rectified.png"
+        },
+        {
+            "relative_path": "00072_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00073_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00074_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00075_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00076_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00077_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۵۴_rectified.png"
+        },
+        {
+            "relative_path": "00078_IMG_۲۰۲۶۰۶۰۹_۱۲۲۷۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00079_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00080_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00081_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۲۷_rectified.png"
+        },
+        {
+            "relative_path": "00082_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00083_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00084_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00085_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00086_IMG_۲۰۲۶۰۶۰۹_۱۲۲۸۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00087_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00088_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00089_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00090_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00091_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00092_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00093_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00094_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00095_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00096_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00097_IMG_۲۰۲۶۰۶۰۹_۱۲۲۹۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00098_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00099_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۰۳_rectified.png"
+        },
+        {
+            "relative_path": "00100_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00101_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00102_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00103_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00104_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00105_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00106_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00107_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00108_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00109_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00110_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00111_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00112_IMG_۲۰۲۶۰۶۰۹_۱۲۳۰۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00113_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00114_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00115_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00116_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00117_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00118_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00119_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۳۰_rectified.png"
+        },
+        {
+            "relative_path": "00120_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00121_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00122_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00123_IMG_۲۰۲۶۰۶۰۹_۱۲۳۱۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00124_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۲۱_rectified.png"
+        },
+        {
+            "relative_path": "00125_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00126_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۳۰_rectified.png"
+        },
+        {
+            "relative_path": "00127_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00128_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00129_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00130_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00131_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00132_IMG_۲۰۲۶۰۶۰۹_۱۲۳۲۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00133_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00134_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00135_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00136_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00137_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00138_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00139_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00140_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00141_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00142_IMG_۲۰۲۶۰۶۰۹_۱۲۳۳۵۴_rectified.png"
+        },
+        {
+            "relative_path": "00143_IMG_۲۰۲۶۰۶۰۹_۱۲۳۴۰۳_rectified.png"
+        },
+        {
+            "relative_path": "00144_IMG_۲۰۲۶۰۶۰۹_۱۲۳۴۰۶_rectified.png"
+        },
+        {
+            "relative_path": "00145_IMG_۲۰۲۶۰۶۰۹_۱۲۳۴۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00146_IMG_۲۰۲۶۰۶۰۹_۱۲۳۴۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00147_IMG_۲۰۲۶۰۶۰۹_۱۲۳۴۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00148_IMG_۲۰۲۶۰۶۰۹_۱۲۳۴۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00149_IMG_۲۰۲۶۰۶۰۹_۱۲۳۴۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00150_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00151_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00152_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۱۴_rectified.png"
+        },
+        {
+            "relative_path": "00153_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00154_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00155_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00156_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00157_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00158_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00159_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00160_IMG_۲۰۲۶۰۶۰۹_۱۲۳۵۵۴_rectified.png"
+        },
+        {
+            "relative_path": "00161_IMG_۲۰۲۶۰۶۰۹_۱۲۳۶۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00162_IMG_۲۰۲۶۰۶۰۹_۱۲۳۶۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00163_IMG_۲۰۲۶۰۶۰۹_۱۲۳۶۳۳_rectified.png"
+        },
+        {
+            "relative_path": "00164_IMG_۲۰۲۶۰۶۰۹_۱۲۳۶۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00165_IMG_۲۰۲۶۰۶۰۹_۱۲۳۶۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00166_IMG_۲۰۲۶۰۶۰۹_۱۲۳۶۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00167_IMG_۲۰۲۶۰۶۰۹_۱۲۳۷۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00168_IMG_۲۰۲۶۰۶۰۹_۱۲۳۷۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00169_IMG_۲۰۲۶۰۶۰۹_۱۲۳۷۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00170_IMG_۲۰۲۶۰۶۰۹_۱۲۳۷۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00171_IMG_۲۰۲۶۰۶۰۹_۱۲۳۷۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00172_IMG_۲۰۲۶۰۶۰۹_۱۲۳۷۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00173_IMG_۲۰۲۶۰۶۰۹_۱۲۳۷۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00174_IMG_۲۰۲۶۰۶۰۹_۱۲۳۹۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00175_IMG_۲۰۲۶۰۶۰۹_۱۲۳۹۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00176_IMG_۲۰۲۶۰۶۰۹_۱۲۳۹۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00177_IMG_۲۰۲۶۰۶۰۹_۱۲۳۹۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00178_IMG_۲۰۲۶۰۶۰۹_۱۲۴۰۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00179_IMG_۲۰۲۶۰۶۰۹_۱۲۴۰۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00180_IMG_۲۰۲۶۰۶۰۹_۱۲۴۰۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00181_IMG_۲۰۲۶۰۶۰۹_۱۲۴۰۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00182_IMG_۲۰۲۶۰۶۰۹_۱۲۴۰۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00183_IMG_۲۰۲۶۰۶۰۹_۱۲۴۰۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00184_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00185_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00186_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00187_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00188_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00189_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00190_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00191_IMG_۲۰۲۶۰۶۰۹_۱۲۴۱۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00192_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00193_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00194_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00195_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00196_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00197_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00198_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۳۰_rectified.png"
+        },
+        {
+            "relative_path": "00199_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00200_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00201_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00202_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00203_IMG_۲۰۲۶۰۶۰۹_۱۲۴۲۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00204_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00205_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00206_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00207_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00208_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00209_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00210_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00211_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00212_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00213_IMG_۲۰۲۶۰۶۰۹_۱۲۴۳۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00214_IMG_۲۰۲۶۰۶۰۹_۱۲۴۴۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00215_IMG_۲۰۲۶۰۶۰۹_۱۲۴۴۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00216_IMG_۲۰۲۶۰۶۰۹_۱۲۴۴۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00217_IMG_۲۰۲۶۰۶۰۹_۱۲۴۴۱۴_rectified.png"
+        },
+        {
+            "relative_path": "00218_IMG_۲۰۲۶۰۶۰۹_۱۲۴۴۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00219_IMG_۲۰۲۶۰۶۰۹_۱۲۴۴۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00220_IMG_۲۰۲۶۰۶۰۹_۱۲۴۴۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00221_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00222_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۰۳_rectified.png"
+        },
+        {
+            "relative_path": "00223_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00224_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00225_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00226_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00227_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۲۷_rectified.png"
+        },
+        {
+            "relative_path": "00228_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00229_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00230_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00231_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00232_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00233_IMG_۲۰۲۶۰۶۰۹_۱۲۴۵۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00234_IMG_۲۰۲۶۰۶۰۹_۱۲۴۶۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00235_IMG_۲۰۲۶۰۶۰۹_۱۲۴۶۰۶_rectified.png"
+        },
+        {
+            "relative_path": "00236_IMG_۲۰۲۶۰۶۰۹_۱۲۴۷۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00237_IMG_۲۰۲۶۰۶۰۹_۱۲۴۷۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00238_IMG_۲۰۲۶۰۶۰۹_۱۲۴۷۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00239_IMG_۲۰۲۶۰۶۰۹_۱۲۴۷۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00240_IMG_۲۰۲۶۰۶۰۹_۱۲۴۸۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00241_IMG_۲۰۲۶۰۶۰۹_۱۲۴۸۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00242_IMG_۲۰۲۶۰۶۰۹_۱۲۴۸۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00243_IMG_۲۰۲۶۰۶۰۹_۱۲۴۸۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00244_IMG_۲۰۲۶۰۶۰۹_۱۲۴۸۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00245_IMG_۲۰۲۶۰۶۰۹_۱۲۴۸۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00246_IMG_۲۰۲۶۰۶۰۹_۱۲۴۸۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00247_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00248_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00249_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00250_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00251_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۲۷_rectified.png"
+        },
+        {
+            "relative_path": "00252_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00253_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00254_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00255_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00256_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00257_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00258_IMG_۲۰۲۶۰۶۰۹_۱۲۴۹۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00259_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00260_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00261_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۰۶_rectified.png"
+        },
+        {
+            "relative_path": "00262_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00263_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00264_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00265_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۲۱_rectified.png"
+        },
+        {
+            "relative_path": "00266_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00267_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00268_IMG_۲۰۲۶۰۶۰۹_۱۲۵۰۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00269_IMG_۲۰۲۶۰۶۰۹_۱۲۵۱۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00270_IMG_۲۰۲۶۰۶۰۹_۱۲۵۱۱۴_rectified.png"
+        },
+        {
+            "relative_path": "00271_IMG_۲۰۲۶۰۶۰۹_۱۲۵۱۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00272_IMG_۲۰۲۶۰۶۰۹_۱۲۵۱۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00273_IMG_۲۰۲۶۰۶۰۹_۱۲۵۱۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00274_IMG_۲۰۲۶۰۶۰۹_۱۲۵۱۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00275_IMG_۲۰۲۶۰۶۰۹_۱۲۵۱۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00276_IMG_۲۰۲۶۰۶۰۹_۱۲۵۷۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00277_IMG_۲۰۲۶۰۶۰۹_۱۲۵۷۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00278_IMG_۲۰۲۶۰۶۰۹_۱۲۵۷۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00279_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00280_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00281_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00282_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00283_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00284_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۳۳_rectified.png"
+        },
+        {
+            "relative_path": "00285_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00286_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00287_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00288_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00289_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00290_IMG_۲۰۲۶۰۶۰۹_۱۲۵۸۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00291_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00292_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۰۳_rectified.png"
+        },
+        {
+            "relative_path": "00293_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00294_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00295_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00296_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۲۷_rectified.png"
+        },
+        {
+            "relative_path": "00297_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00298_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00299_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۴۰_rectified.png"
+        },
+        {
+            "relative_path": "00300_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00301_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00302_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00303_IMG_۲۰۲۶۰۶۰۹_۱۲۵۹۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00304_IMG_۲۰۲۶۰۶۰۹_۱۳۰۱۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00305_IMG_۲۰۲۶۰۶۰۹_۱۳۰۱۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00306_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۰۳_rectified.png"
+        },
+        {
+            "relative_path": "00307_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00308_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00309_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00310_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۳۳_rectified.png"
+        },
+        {
+            "relative_path": "00311_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00312_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00313_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00314_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00315_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00316_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00317_IMG_۲۰۲۶۰۶۰۹_۱۳۰۲۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00318_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00319_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00320_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00321_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00322_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00323_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00324_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۲۷_rectified.png"
+        },
+        {
+            "relative_path": "00325_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00326_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00327_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00328_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۴۰_rectified.png"
+        },
+        {
+            "relative_path": "00329_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00330_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00331_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00332_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00333_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00334_IMG_۲۰۲۶۰۶۰۹_۱۳۰۳۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00335_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00336_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۰۴_rectified.png"
+        },
+        {
+            "relative_path": "00337_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00338_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00339_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00340_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00341_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00342_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00343_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00344_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00345_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00346_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00347_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00348_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00349_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00350_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00351_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00352_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00353_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00354_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۵۴_rectified.png"
+        },
+        {
+            "relative_path": "00355_IMG_۲۰۲۶۰۶۰۹_۱۳۰۴۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00356_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00357_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۰۳_rectified.png"
+        },
+        {
+            "relative_path": "00358_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00359_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00360_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00361_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00362_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00363_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00364_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00365_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۴۰_rectified.png"
+        },
+        {
+            "relative_path": "00366_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00367_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00368_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00369_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00370_IMG_۲۰۲۶۰۶۰۹_۱۳۰۵۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00371_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00372_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۰۴_rectified.png"
+        },
+        {
+            "relative_path": "00373_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00374_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00375_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00376_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00377_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00378_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00379_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00380_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00381_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00382_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00383_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00384_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00385_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00386_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00387_IMG_۲۰۲۶۰۶۰۹_۱۳۰۶۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00388_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00389_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00390_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00391_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00392_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00393_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00394_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00395_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00396_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00397_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00398_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00399_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00400_IMG_۲۰۲۶۰۶۰۹_۱۳۰۷۵۴_rectified.png"
+        },
+        {
+            "relative_path": "00401_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۰۶_rectified.png"
+        },
+        {
+            "relative_path": "00402_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00403_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00404_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00405_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00406_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00407_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00408_IMG_۲۰۲۶۰۶۰۹_۱۳۰۸۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00409_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۰۴_rectified.png"
+        },
+        {
+            "relative_path": "00410_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00411_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00412_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00413_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00414_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۲۱_rectified.png"
+        },
+        {
+            "relative_path": "00415_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00416_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00417_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00418_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00419_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00420_IMG_۲۰۲۶۰۶۰۹_۱۳۰۹۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00421_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00422_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00423_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00424_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00425_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00426_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00427_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00428_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00429_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00430_IMG_۲۰۲۶۰۶۰۹_۱۳۱۰۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00431_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00432_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00433_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00434_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00435_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00436_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00437_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۳۰_rectified.png"
+        },
+        {
+            "relative_path": "00438_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00439_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00440_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00441_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00442_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00443_IMG_۲۰۲۶۰۶۰۹_۱۳۱۱۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00444_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00445_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۰۴_rectified.png"
+        },
+        {
+            "relative_path": "00446_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00447_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00448_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00449_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00450_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00451_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00452_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۳۳_rectified.png"
+        },
+        {
+            "relative_path": "00453_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00454_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00455_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00456_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00457_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00458_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00459_IMG_۲۰۲۶۰۶۰۹_۱۳۱۲۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00460_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00461_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00462_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۲۱_rectified.png"
+        },
+        {
+            "relative_path": "00463_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00464_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00465_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00466_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00467_IMG_۲۰۲۶۰۶۰۹_۱۳۱۳۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00468_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00469_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00470_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۱۴_rectified.png"
+        },
+        {
+            "relative_path": "00471_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00472_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00473_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00474_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۳۳_rectified.png"
+        },
+        {
+            "relative_path": "00475_IMG_۲۰۲۶۰۶۰۹_۱۳۱۴۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00476_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00477_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00478_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00479_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00480_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00481_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۲۷_rectified.png"
+        },
+        {
+            "relative_path": "00482_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00483_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۳۳_rectified.png"
+        },
+        {
+            "relative_path": "00484_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00485_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00486_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00487_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۴۶_rectified.png"
+        },
+        {
+            "relative_path": "00488_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00489_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00490_IMG_۲۰۲۶۰۶۰۹_۱۳۱۵۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00491_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00492_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۰۳_rectified.png"
+        },
+        {
+            "relative_path": "00493_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00494_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00495_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00496_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00497_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۴۰_rectified.png"
+        },
+        {
+            "relative_path": "00498_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00499_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00500_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00501_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00502_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00503_IMG_۲۰۲۶۰۶۰۹_۱۳۱۶۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00504_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۰۶_rectified.png"
+        },
+        {
+            "relative_path": "00505_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00506_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00507_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00508_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00509_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۳۰_rectified.png"
+        },
+        {
+            "relative_path": "00510_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00511_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00512_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00513_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۵۴_rectified.png"
+        },
+        {
+            "relative_path": "00514_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۵۶_rectified.png"
+        },
+        {
+            "relative_path": "00515_IMG_۲۰۲۶۰۶۰۹_۱۳۱۷۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00516_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00517_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00518_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00519_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00520_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00521_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00522_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00523_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00524_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00525_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۳۳_rectified.png"
+        },
+        {
+            "relative_path": "00526_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00527_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00528_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00529_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00530_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00531_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00532_IMG_۲۰۲۶۰۶۰۹_۱۳۱۸۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00533_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00534_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۱۴_rectified.png"
+        },
+        {
+            "relative_path": "00535_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00536_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۱۸_rectified.png"
+        },
+        {
+            "relative_path": "00537_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00538_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00539_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00540_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00541_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00542_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00543_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۴۱_rectified.png"
+        },
+        {
+            "relative_path": "00544_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00545_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00546_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00547_IMG_۲۰۲۶۰۶۰۹_۱۳۱۹۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00548_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00549_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00550_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00551_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00552_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00553_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00554_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00555_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00556_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00557_IMG_۲۰۲۶۰۶۰۹_۱۳۲۰۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00558_IMG_۲۰۲۶۰۶۰۹_۱۳۲۱۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00559_IMG_۲۰۲۶۰۶۰۹_۱۳۲۱۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00560_IMG_۲۰۲۶۰۶۰۹_۱۳۲۱۱۱_rectified.png"
+        },
+        {
+            "relative_path": "00561_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00562_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۰۸_rectified.png"
+        },
+        {
+            "relative_path": "00563_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00564_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00565_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00566_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۳۲_rectified.png"
+        },
+        {
+            "relative_path": "00567_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00568_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00569_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۴۳_rectified.png"
+        },
+        {
+            "relative_path": "00570_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۵۱_rectified.png"
+        },
+        {
+            "relative_path": "00571_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00572_IMG_۲۰۲۶۰۶۰۹_۱۳۲۲۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00573_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۰۱_rectified.png"
+        },
+        {
+            "relative_path": "00574_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۰۴_rectified.png"
+        },
+        {
+            "relative_path": "00575_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00576_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۲۱_rectified.png"
+        },
+        {
+            "relative_path": "00577_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00578_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۳۷_rectified.png"
+        },
+        {
+            "relative_path": "00579_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00580_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۴۷_rectified.png"
+        },
+        {
+            "relative_path": "00581_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00582_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00583_IMG_۲۰۲۶۰۶۰۹_۱۳۲۳۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00584_IMG_۲۰۲۶۰۶۰۹_۱۳۲۴۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00585_IMG_۲۰۲۶۰۶۰۹_۱۳۲۴۳۸_rectified.png"
+        },
+        {
+            "relative_path": "00586_IMG_۲۰۲۶۰۶۰۹_۱۳۲۴۴۰_rectified.png"
+        },
+        {
+            "relative_path": "00587_IMG_۲۰۲۶۰۶۰۹_۱۳۲۴۴۴_rectified.png"
+        },
+        {
+            "relative_path": "00588_IMG_۲۰۲۶۰۶۰۹_۱۳۲۴۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00589_IMG_۲۰۲۶۰۶۰۹_۱۳۲۴۵۵_rectified.png"
+        },
+        {
+            "relative_path": "00590_IMG_۲۰۲۶۰۶۰۹_۱۳۲۴۵۸_rectified.png"
+        },
+        {
+            "relative_path": "00591_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00592_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00593_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00594_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00595_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00596_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۲۴_rectified.png"
+        },
+        {
+            "relative_path": "00597_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00598_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۳۶_rectified.png"
+        },
+        {
+            "relative_path": "00599_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۴۹_rectified.png"
+        },
+        {
+            "relative_path": "00600_IMG_۲۰۲۶۰۶۰۹_۱۳۲۵۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00601_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۰۰_rectified.png"
+        },
+        {
+            "relative_path": "00602_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۰۲_rectified.png"
+        },
+        {
+            "relative_path": "00603_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۲۰_rectified.png"
+        },
+        {
+            "relative_path": "00604_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۲۲_rectified.png"
+        },
+        {
+            "relative_path": "00605_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00606_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۳۴_rectified.png"
+        },
+        {
+            "relative_path": "00607_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۳۹_rectified.png"
+        },
+        {
+            "relative_path": "00608_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۴۸_rectified.png"
+        },
+        {
+            "relative_path": "00609_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۵۰_rectified.png"
+        },
+        {
+            "relative_path": "00610_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۵۳_rectified.png"
+        },
+        {
+            "relative_path": "00611_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۵۷_rectified.png"
+        },
+        {
+            "relative_path": "00612_IMG_۲۰۲۶۰۶۰۹_۱۳۲۶۵۹_rectified.png"
+        },
+        {
+            "relative_path": "00613_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00614_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۱۰_rectified.png"
+        },
+        {
+            "relative_path": "00615_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00616_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00617_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۲۱_rectified.png"
+        },
+        {
+            "relative_path": "00618_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۲۶_rectified.png"
+        },
+        {
+            "relative_path": "00619_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00620_IMG_۲۰۲۶۰۶۰۹_۱۳۲۷۳۱_rectified.png"
+        },
+        {
+            "relative_path": "00621_IMG_۲۰۲۶۰۶۰۹_۱۴۱۸۰۴_rectified.png"
+        },
+        {
+            "relative_path": "00622_IMG_۲۰۲۶۰۶۰۹_۱۴۱۸۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00623_IMG_۲۰۲۶۰۶۰۹_۱۴۱۸۱۳_rectified.png"
+        },
+        {
+            "relative_path": "00624_IMG_۲۰۲۶۰۶۰۹_۱۴۱۸۱۶_rectified.png"
+        },
+        {
+            "relative_path": "00625_IMG_۲۰۲۶۰۶۰۹_۱۴۱۸۱۹_rectified.png"
+        },
+        {
+            "relative_path": "00626_IMG_۲۰۲۶۰۶۰۹_۱۴۱۸۲۱_rectified.png"
+        },
+        {
+            "relative_path": "00627_IMG_۲۰۲۶۰۶۰۹_۱۴۱۸۲۳_rectified.png"
+        },
+        {
+            "relative_path": "00628_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۰۵_rectified.png"
+        },
+        {
+            "relative_path": "00629_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۰۷_rectified.png"
+        },
+        {
+            "relative_path": "00630_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۰۹_rectified.png"
+        },
+        {
+            "relative_path": "00631_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۱۲_rectified.png"
+        },
+        {
+            "relative_path": "00632_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۱۵_rectified.png"
+        },
+        {
+            "relative_path": "00633_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00634_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۲۸_rectified.png"
+        },
+        {
+            "relative_path": "00635_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00636_IMG_۲۰۲۶۰۶۰۹_۱۴۴۳۵۲_rectified.png"
+        },
+        {
+            "relative_path": "00637_IMG_۲۰۲۶۰۶۰۹_۱۴۴۴۱۷_rectified.png"
+        },
+        {
+            "relative_path": "00638_IMG_۲۰۲۶۰۶۰۹_۱۴۴۴۲۵_rectified.png"
+        },
+        {
+            "relative_path": "00639_IMG_۲۰۲۶۰۶۰۹_۱۴۴۴۲۹_rectified.png"
+        },
+        {
+            "relative_path": "00640_IMG_۲۰۲۶۰۶۰۹_۱۴۴۴۳۵_rectified.png"
+        },
+        {
+            "relative_path": "00641_IMG_۲۰۲۶۰۶۰۹_۱۴۴۴۴۲_rectified.png"
+        },
+        {
+            "relative_path": "00642_IMG_۲۰۲۶۰۶۰۹_۱۴۴۴۴۵_rectified.png"
+        },
+        {
+            "relative_path": "00643_IMG_۲۰۲۶۰۶۰۹_۱۴۴۴۵۱_rectified.png"
+        }
+    ]
+}

@@ -1,0 +1,169 @@
+﻿گزارش تغییرات بخش prespective-model
+تاریخ: 2026-06-30
+
+خلاصه کلی
+این تغییرات روی بخش prespective-model انجام شد تا ابزار آموزش مدل سگمنتیشن فاکتور دیگر دیتاست را در جای جدید کپی نکند، لیبل‌ها را به فرم CSV نگه دارد، مسیر تصاویر را در شروع برنامه گرافیکی از کاربر بگیرد، و تمام اطلاعات لازم برای اینکه مشخص باشد مدل با چه داده‌هایی آموزش دیده کنار خروجی همان مدل ذخیره شود.
+
+فایل‌های اصلی تغییرکرده
+1. invoice_segmentation_ui.py
+2. requirements.txt
+3. dataset/labels.csv
+
+تغییرات فایل invoice_segmentation_ui.py
+- مسیر پوشه تصاویر در شروع اجرای برنامه گرافیکی از کاربر گرفته می‌شود.
+- مسیر انتخاب‌شده در dataset/source_image_folder.txt ذخیره می‌شود تا در اجراهای بعدی قابل بازیابی باشد.
+- دکمه Add images حذف/جایگزین شد و به جای کپی کردن تصاویر، برنامه فقط تصاویر موجود در مسیر انتخاب‌شده را می‌خواند.
+- لیبل‌زنی به فرم CSV منتقل شد.
+- لیبل‌ها در dataset/labels.csv ذخیره می‌شوند.
+- ساختار CSV شامل ستون‌های زیر است:
+  image_path, image_name, subset, class_id, points
+- مقدار points به صورت مختصات نرمال‌شده ذخیره می‌شود؛ مثال:
+  0.187396,0.191542;0.227197,0.858209;...
+- لیبل‌های قدیمی YOLO txt فقط برای مهاجرت اولیه خوانده می‌شوند و به CSV تبدیل می‌شوند.
+- منبع اصلی لیبل‌ها از این به بعد CSV است.
+- split آموزش و ارزیابی دیگر با کپی کردن تصاویر ساخته نمی‌شود.
+- فایل dataset/current_split.csv برای ثبت مسیرهای train/val ساخته می‌شود.
+- مسیر خروجی مدل از مسیر hard-code شده قبلی به داخل همین پوشه منتقل شد:
+  prespective-model/runs
+- برای هر آموزش یک run جداگانه با نام زمانی ساخته می‌شود؛ مانند:
+  runs/invoice_segmentation_YYYYMMDD_HHMMSS
+- کنار هر run یک پوشه dataset_reference ساخته می‌شود که فقط مرجع داده‌های استفاده‌شده را نگه می‌دارد.
+- در dataset_reference این فایل‌ها ساخته می‌شوند:
+  labels.csv
+  train_image_paths.txt
+  val_image_paths.txt
+  training_files_manifest.csv
+  source_image_folder.txt
+  data.yaml
+  labels/*.txt
+- فایل‌های labels/*.txt فقط تبدیل موقت/آموزشی از CSV به فرمت YOLO هستند و تصویرها را کپی نمی‌کنند.
+- هیچ پوشه images/train یا images/val جدیدی ساخته نمی‌شود.
+- هیچ hardlink یا symlink برای تصاویر ساخته نمی‌شود.
+- هیچ yolo_dataset_view ساخته نمی‌شود.
+- برای آموزش، یک فایل train_with_csv_labels.py کنار همان run ساخته می‌شود.
+- train_with_csv_labels.py مسیر تصویرها را از train_image_paths.txt و val_image_paths.txt می‌خواند.
+- train_with_csv_labels.py با mapping داخل training_files_manifest.csv به Ultralytics می‌گوید لیبل هر تصویر کجاست.
+- خروجی ترمینال آموزش در train_console.log همان run ذخیره می‌شود.
+- workers=0 برای آموزش تنظیم شد تا monkeypatch مسیر لیبل‌ها در همان پردازش قابل اتکا بماند.
+
+تغییرات فایل requirements.txt
+وابستگی‌های زیر ثبت شدند:
+- Pillow>=10.0.0
+- ultralytics>=8.2.0
+- opencv-python>=4.8.0
+- numpy>=1.24.0
+
+فایل CSV ساخته‌شده
+فایل زیر ساخته/به‌روزرسانی شد:
+dataset/labels.csv
+
+این فایل از لیبل‌های قبلی موجود مهاجرت داده شد و در زمان تست شامل 18 تصویر و 18 لیبل معتبر بود.
+
+رفتار جدید آموزش مدل
+1. کاربر برنامه را اجرا می‌کند.
+2. در شروع، مسیر پوشه تصاویر را انتخاب می‌کند.
+3. برنامه تصاویر همان پوشه را می‌خواند و چیزی را کپی نمی‌کند.
+4. کاربر دور فاکتور polygon می‌کشد.
+5. لیبل در dataset/labels.csv ذخیره می‌شود.
+6. هنگام Train model، یک run جدید داخل prespective-model/runs ساخته می‌شود.
+7. کنار run، فایل‌های مسیر train و val و manifest داده‌ها ذخیره می‌شود.
+8. لیبل‌های CSV فقط برای سازگاری با YOLO به txt تبدیل می‌شوند.
+9. YOLO تصویرها را از مسیر اصلی می‌خواند و لیبل‌ها را از mapping همان run دریافت می‌کند.
+10. خروجی مدل، لاگ، data.yaml و اسناد داده‌های استفاده‌شده کنار همان run باقی می‌مانند.
+
+ساختار مرجع کنار هر مدل
+نمونه ساختار خروجی هر run:
+runs/invoice_segmentation_YYYYMMDD_HHMMSS/
+  train_with_csv_labels.py
+  train_console.log
+  dataset_reference/
+    labels.csv
+    train_image_paths.txt
+    val_image_paths.txt
+    training_files_manifest.csv
+    source_image_folder.txt
+    data.yaml
+    labels/
+      00001_*.txt
+      00002_*.txt
+
+نکته مهم درباره کپی نشدن دیتاست
+در نسخه نهایی:
+- تصویرها کپی نمی‌شوند.
+- تصویرها hardlink نمی‌شوند.
+- تصویرها symlink نمی‌شوند.
+- فقط مسیر فایل‌های تصویر در فایل‌های متنی و CSV ذخیره می‌شود.
+- فقط لیبل‌های لازم برای آموزش YOLO از CSV تولید می‌شوند.
+
+تست‌های انجام‌شده
+- py_compile روی invoice_segmentation_ui.py موفق بود.
+- py_compile روی invoice_mask_postprocess.py موفق بود.
+- ساخت labels.csv از لیبل‌های قبلی تست شد.
+- تعداد تصاویر خوانده‌شده: 18
+- تعداد لیبل‌های معتبر: 18
+- split آزمایشی: 14 train و 4 val
+- تولید run-reference آزمایشی انجام شد.
+- بررسی شد که در run-reference هیچ پوشه images ساخته نمی‌شود.
+- بررسی شد که هیچ کپی، hardlink، symlink یا yolo_dataset_view در کد باقی نمانده است.
+- YOLODataset به صورت تستی اجرا شد و 14 تصویر train و 14 لیبل segmentation را با mapping CSV خواند.
+
+فایل‌های مهم برای بررسی بعدی
+- prespective-model/invoice_segmentation_ui.py
+- prespective-model/dataset/labels.csv
+- prespective-model/dataset/source_image_folder.txt
+- prespective-model/dataset/current_split.csv
+- prespective-model/runs/<run-name>/dataset_reference/training_files_manifest.csv
+- prespective-model/runs/<run-name>/train_console.log
+
+---
+Update 2026-07-01 - Connected trained invoice segmentation model to the project pipeline
+
+Added file:
+D:\py_projects\Text-recognition-in-factor\Phase 1 of the project - Dataset\prespective-model\run_invoice_perspective_then_text_labeling.py
+
+What changed:
+1. The trained YOLO segmentation model is now connected to a runnable pipeline.
+2. The pipeline receives invoice image paths either from command-line inputs or from a Windows file/folder picker.
+3. The trained model path is hard-coded to:
+   prespective-model\runs\invoice_segmentation_20260701_125405\weights\best.pt
+4. Model inference settings are hard-coded in the script:
+   imgsz=640, conf=0.25, iou=0.70, augment=False, retina_masks=True, max_det=3.
+5. The predicted invoice mask is cleaned and converted into a four-point invoice frame.
+6. Perspective correction is applied with document_perspective_rectifier_v2.rectify_perspective.
+7. Rectified invoice images are saved under:
+   prespective-model\pipeline_outputs\invoice_pipeline_YYYYMMDD_HHMMSS\rectified_images
+8. Debug outputs are saved next to each run:
+   debug_masks, debug_quads, pipeline_manifest.csv, pipeline_summary.json.
+9. A text_labeler_selection.json file is generated so the text-box annotation GUI opens exactly the rectified images from the current run, without using the old 20% sampling behavior.
+10. After perspective correction, the script launches light_text_annotator_gui.py for labeling text boxes inside the rectified invoices. The text-box labels are saved as JSON and CSV inside the run-specific text_box_annotations folder.
+
+Verification:
+- Python syntax check passed for the new pipeline file.
+- A one-image test with --no-labeler succeeded and created one rectified output plus manifest/selection files.- Text labeler dry-run was also verified with the generated selection JSON. It found 1 rectified image and created light_text_regions.json, light_text_regions.csv, and light_text_regions_summary.json in the run-specific text_box_annotations folder.
+Update 2026-07-01 - Do not keep rectified preprocessing images
+
+Changed run_invoice_perspective_then_text_labeling.py so rectified invoice images are no longer kept as persistent outputs.
+- Rectified images are written only to a temporary run folder named _temp_rectified_images because the existing text-box labeler reads images from disk.
+- The pipeline now waits for the text-box labeler to close, then deletes _temp_rectified_images automatically.
+- SAVE_DEBUG_IMAGES is set to False, so debug mask/quad image folders are not created by default.
+- The durable outputs are now only metadata/manifests and the text-box annotation JSON/CSV files.
+- Verified with a one-image --no-labeler test: preprocessing succeeded, then _temp_rectified_images was removed.
+Update 2026-07-01 - Persian documentation added
+A separate Persian documentation file was created for the current pipeline behavior:
+prespective-model\pipeline_integration_documentation_fa.txt
+It explains the model connection flow, hard-coded settings, temporary rectified-image behavior, remaining durable outputs, removed image outputs, run commands, and verification result.
+Update 2026-07-05 - Delete saved text-box labels from GUI
+
+Changed light_text_annotator_gui.py:
+- Added a new GUI button named Delete Labels.
+- Added Ctrl+Delete shortcut for the same action.
+- The action asks for confirmation, clears all boxes for the current image, sets status back to unlabeled, and immediately rewrites JSON/CSV annotation files.
+- Verified that after clearing boxes and saving, text_region label rows are removed from light_text_regions.csv.
+Update 2026-07-05 - Delete saved invoice segmentation labels from GUI
+
+Changed invoice_segmentation_ui.py:
+- Added a new GUI button named Delete saved label.
+- Added Ctrl+Delete shortcut for the same action.
+- The action asks for confirmation, clears the current image polygon, refreshes the image list, and immediately rewrites labels.csv.
+- write_labels_csv now writes only images with a valid polygon label, so deleting a label removes that image row from labels.csv instead of leaving an empty label row.
+- Verified with a temporary CSV test: one labeled image produced one CSV row; after clearing points and saving, the CSV contained no label rows.

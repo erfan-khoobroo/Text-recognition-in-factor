@@ -172,6 +172,7 @@ class TextRegionAnnotationGUI:
             ("Save", self.save),
             ("Undo", self.undo_box),
             ("Clear", self.clear_boxes),
+            ("Delete Labels", self.delete_saved_labels),
             ("Skip", self.skip_image),
             ("Reject", self.reject_image),
             ("Fit", self.fit_image),
@@ -217,7 +218,8 @@ class TextRegionAnnotationGUI:
             text=(
                 "Shortcuts: drag=box, Ctrl+S=save, Right/Left=next/prev, "
                 "Ctrl+MouseWheel=zoom, Ctrl+0=100%, Ctrl+F=fit, "
-                "U=undo, C=clear, K=skip, R=reject, Esc=save and exit"
+                "U=undo, C=clear, Ctrl+Delete=delete saved labels, "
+                "K=skip, R=reject, Esc=save and exit"
             ),
             wraplength=320
         )
@@ -231,6 +233,7 @@ class TextRegionAnnotationGUI:
         self.root.bind("U", lambda event: self.undo_box())
         self.root.bind("c", lambda event: self.clear_boxes())
         self.root.bind("C", lambda event: self.clear_boxes())
+        self.root.bind("<Control-Delete>", lambda event: self.delete_saved_labels())
         self.root.bind("k", lambda event: self.skip_image())
         self.root.bind("K", lambda event: self.skip_image())
         self.root.bind("r", lambda event: self.reject_image())
@@ -673,6 +676,34 @@ class TextRegionAnnotationGUI:
         self.current_item["status"] = "unlabeled"
         self.render_image()
         self.update_info_panel()
+
+    def delete_saved_labels(self):
+        if not self.current_item:
+            return
+
+        box_count = len(self.current_item.get("boxes", []))
+        status = self.current_item.get("status", "unlabeled")
+        if box_count == 0 and status == "unlabeled":
+            self.set_status("No saved labels to delete for this image.")
+            return
+
+        confirmed = messagebox.askyesno(
+            "Delete labels",
+            (
+                "Delete all saved text-box labels for this image?\n\n"
+                "This will immediately update the JSON and CSV annotation files."
+            )
+        )
+        if not confirmed:
+            return
+
+        self.current_item["boxes"] = []
+        self.current_item["status"] = "unlabeled"
+        self.current_item["notes"] = ""
+        self.save()
+        self.render_image()
+        self.update_info_panel()
+        self.set_status("Saved labels deleted from JSON/CSV.")
 
     def skip_image(self):
         if not self.current_item:

@@ -1,0 +1,5 @@
+path: D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/dataset
+train: images/train
+val: images/val
+names:
+  0: invoice
