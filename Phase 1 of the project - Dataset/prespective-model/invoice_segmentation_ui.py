@@ -142,26 +142,49 @@ def read_label_rows() -> dict[str, dict[str, str]]:
     return rows
 
 
-def write_labels_csv(items: list[ImageItem], path: Path = LABELS_CSV) -> None:
+def label_csv_row(item: ImageItem) -> dict[str, str]:
+    with Image.open(item.path) as image:
+        points_text = normalized_point_string(item.points, image.size)
+    return {
+        "image_path": str(item.path),
+        "image_name": item.path.name,
+        "subset": item.subset,
+        "class_id": "0",
+        "points": points_text,
+    }
+
+
+def write_labels_csv(
+    items: list[ImageItem],
+    path: Path = LABELS_CSV,
+    preserve_unloaded: bool | None = None,
+) -> None:
     ensure_dirs()
     path.parent.mkdir(parents=True, exist_ok=True)
+    keep_existing = path == LABELS_CSV if preserve_unloaded is None else preserve_unloaded
+
+    rows_by_path: dict[str, dict[str, str]] = {}
+    if keep_existing and path.exists():
+        with path.open("r", newline="", encoding="utf-8") as file:
+            for row in csv.DictReader(file):
+                image_path = row.get("image_path", "").strip()
+                if image_path:
+                    rows_by_path[path_key(Path(image_path))] = {
+                        field: row.get(field, "") for field in CSV_FIELDS
+                    }
+
+    for item in items:
+        key = path_key(item.path)
+        if item.is_labeled:
+            rows_by_path[key] = label_csv_row(item)
+        else:
+            rows_by_path.pop(key, None)
+
+    rows = sorted(rows_by_path.values(), key=lambda row: row.get("image_path", "").casefold())
     with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=CSV_FIELDS)
         writer.writeheader()
-        for item in items:
-            if not item.is_labeled:
-                continue
-            with Image.open(item.path) as image:
-                points_text = normalized_point_string(item.points, image.size)
-            writer.writerow(
-                {
-                    "image_path": str(item.path),
-                    "image_name": item.path.name,
-                    "subset": item.subset,
-                    "class_id": 0,
-                    "points": points_text,
-                }
-            )
+        writer.writerows(rows)
 
 
 def load_legacy_yolo_points(image_path: Path, image_size: tuple[int, int]) -> list[tuple[float, float]]:
