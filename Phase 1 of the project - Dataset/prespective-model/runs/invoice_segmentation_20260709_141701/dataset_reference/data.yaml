@@ -1,0 +1,6 @@
+path: D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/runs/invoice_segmentation_20260709_141701/dataset_reference
+train: D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/runs/invoice_segmentation_20260709_141701/dataset_reference/train_image_paths.txt
+val: D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/runs/invoice_segmentation_20260709_141701/dataset_reference/val_image_paths.txt
+nc: 1
+names:
+  0: invoice
