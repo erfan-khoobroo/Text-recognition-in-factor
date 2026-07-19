@@ -1,0 +1,16 @@
+# Runtime dependencies for the active Phase-1 invoice workflow.
+# وابستگی‌های اجرایی گردش‌کار فعال فاز یک پردازش فاکتور.
+
+# Image processing and numerical operations / پردازش تصویر و محاسبات عددی
+numpy>=1.24.0
+opencv-python>=4.8.0
+Pillow>=10.0.0
+
+# Dataset analysis and reporting / تحلیل مجموعه‌داده و گزارش‌گیری
+pandas>=2.2.3
+matplotlib>=3.9.0
+tqdm>=4.66.0
+openpyxl>=3.1.0
+
+# Invoice segmentation and model inference / بخش‌بندی فاکتور و اجرای مدل
+ultralytics>=8.2.0

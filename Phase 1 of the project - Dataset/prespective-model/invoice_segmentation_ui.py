@@ -1,3 +1,19 @@
+"""Label invoice outlines and prepare reproducible YOLO segmentation runs.
+
+English:
+    The GUI asks for the source-image folder, stores polygon annotations in
+    ``dataset/labels.csv`` as the annotation source of truth, writes a deterministic
+    train/validation split, and prepares run-local training files with provenance.
+    Source images are referenced by path (or hard link when explicitly prepared)
+    and are never modified by this program.
+
+فارسی:
+    این رابط پوشهٔ تصاویر منبع را از کاربر می‌گیرد، چندضلعی دور فاکتور را در
+    ``dataset/labels.csv`` به‌عنوان مرجع اصلی برچسب‌ها ذخیره می‌کند، تقسیم
+    آموزش/اعتبارسنجی قابل بازتولید می‌سازد و فایل‌های هر اجرای آموزش را همراه
+    منشأ داده آماده می‌کند. تصاویر اصلی در این برنامه تغییر یا حذف نمی‌شوند.
+"""
+
 from __future__ import annotations
 
 import csv
@@ -48,17 +64,29 @@ CSV_FIELDS = ["image_path", "image_name", "subset", "class_id", "points"]
 
 @dataclass
 class ImageItem:
+    """Represent one source image and its polygon-label state.
+
+    فارسی: یک تصویر منبع و وضعیت برچسب چندضلعی آن را نمایش می‌دهد.
+    """
     path: Path
     subset: str = "standard"
     points: list[tuple[float, float]] = field(default_factory=list)
 
     @property
     def is_labeled(self) -> bool:
+        """Return whether labeled for this workflow.
+
+        فارسی: عملیات بررسی شرط «labeled» را در این گردش‌کار انجام می‌دهد.
+        """
         return len(self.points) >= 3
 
 
 @dataclass
 class TrainingReference:
+    """Record training-run provenance without duplicating source data.
+
+    فارسی: منشأ اجرای آموزش را بدون تکثیر دادهٔ منبع ثبت می‌کند.
+    """
     data_yaml: Path
     reference_dir: Path
     train_list: Path
@@ -70,15 +98,27 @@ class TrainingReference:
 
 
 def ensure_dirs() -> None:
+    """Handle ensure dirs for this workflow.
+
+    فارسی: عملیات «ensure dirs» را در این گردش‌کار انجام می‌دهد.
+    """
     DATASET_DIR.mkdir(parents=True, exist_ok=True)
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def path_key(path: Path) -> str:
+    """Handle path key for this workflow.
+
+    فارسی: عملیات «path key» را در این گردش‌کار انجام می‌دهد.
+    """
     return str(path.expanduser().resolve()).casefold()
 
 
 def supported_images(folder: Path) -> list[Path]:
+    """Handle supported images for this workflow.
+
+    فارسی: عملیات «supported images» را در این گردش‌کار انجام می‌دهد.
+    """
     if not folder.exists():
         return []
     return sorted(
@@ -89,10 +129,18 @@ def supported_images(folder: Path) -> list[Path]:
 
 
 def clamp01(value: float) -> float:
+    """Handle clamp01 for this workflow.
+
+    فارسی: عملیات «clamp01» را در این گردش‌کار انجام می‌دهد.
+    """
     return max(0.0, min(1.0, value))
 
 
 def normalized_point_string(points: list[tuple[float, float]], image_size: tuple[int, int]) -> str:
+    """Handle normalized point string for this workflow.
+
+    فارسی: عملیات «normalized point string» را در این گردش‌کار انجام می‌دهد.
+    """
     width, height = image_size
     pairs = []
     for x_value, y_value in points:
@@ -101,6 +149,10 @@ def normalized_point_string(points: list[tuple[float, float]], image_size: tuple
 
 
 def points_from_normalized_string(text: str, image_size: tuple[int, int]) -> list[tuple[float, float]]:
+    """Handle points from normalized string for this workflow.
+
+    فارسی: عملیات «points from normalized string» را در این گردش‌کار انجام می‌دهد.
+    """
     if not text.strip():
         return []
     width, height = image_size
@@ -114,6 +166,10 @@ def points_from_normalized_string(text: str, image_size: tuple[int, int]) -> lis
 
 
 def yolo_label_from_points(points: list[tuple[float, float]], image_size: tuple[int, int]) -> str:
+    """Handle yolo label from points for this workflow.
+
+    فارسی: عملیات «yolo label from points» را در این گردش‌کار انجام می‌دهد.
+    """
     width, height = image_size
     normalized = []
     for x_value, y_value in points:
@@ -124,6 +180,10 @@ def yolo_label_from_points(points: list[tuple[float, float]], image_size: tuple[
 
 
 def read_legacy_metadata() -> dict[str, str]:
+    """Read legacy metadata for this workflow.
+
+    فارسی: عملیات خواندن «legacy metadata» را در این گردش‌کار انجام می‌دهد.
+    """
     if not LEGACY_METADATA_CSV.exists():
         return {}
     with LEGACY_METADATA_CSV.open("r", newline="", encoding="utf-8") as file:
@@ -131,6 +191,10 @@ def read_legacy_metadata() -> dict[str, str]:
 
 
 def read_label_rows() -> dict[str, dict[str, str]]:
+    """Read label rows for this workflow.
+
+    فارسی: عملیات خواندن «label rows» را در این گردش‌کار انجام می‌دهد.
+    """
     if not LABELS_CSV.exists():
         return {}
     rows: dict[str, dict[str, str]] = {}
@@ -143,6 +207,10 @@ def read_label_rows() -> dict[str, dict[str, str]]:
 
 
 def label_csv_row(item: ImageItem) -> dict[str, str]:
+    """Handle label csv row for this workflow.
+
+    فارسی: عملیات «label csv row» را در این گردش‌کار انجام می‌دهد.
+    """
     with Image.open(item.path) as image:
         points_text = normalized_point_string(item.points, image.size)
     return {
@@ -159,6 +227,10 @@ def write_labels_csv(
     path: Path = LABELS_CSV,
     preserve_unloaded: bool | None = None,
 ) -> None:
+    """Persist polygon labels to the canonical labels CSV.
+
+    فارسی: برچسب‌های چندضلعی را در CSV مرجع ذخیره می‌کند.
+    """
     ensure_dirs()
     path.parent.mkdir(parents=True, exist_ok=True)
     keep_existing = path == LABELS_CSV if preserve_unloaded is None else preserve_unloaded
@@ -188,6 +260,10 @@ def write_labels_csv(
 
 
 def load_legacy_yolo_points(image_path: Path, image_size: tuple[int, int]) -> list[tuple[float, float]]:
+    """Load legacy yolo points for this workflow.
+
+    فارسی: عملیات بارگذاری «legacy yolo points» را در این گردش‌کار انجام می‌دهد.
+    """
     label_path = LEGACY_LABELS_ALL / f"{image_path.stem}.txt"
     if not label_path.exists():
         return []
@@ -200,6 +276,10 @@ def load_legacy_yolo_points(image_path: Path, image_size: tuple[int, int]) -> li
 
 
 def load_items(source_dir: Path) -> list[ImageItem]:
+    """Load items for this workflow.
+
+    فارسی: عملیات بارگذاری «items» را در این گردش‌کار انجام می‌دهد.
+    """
     ensure_dirs()
     label_rows = read_label_rows()
     legacy_metadata = read_legacy_metadata()
@@ -227,6 +307,10 @@ def split_labeled_items(
     val_ratio: float = 0.2,
     seed: int = 42,
 ) -> tuple[list[ImageItem], list[ImageItem]]:
+    """Handle split labeled items for this workflow.
+
+    فارسی: عملیات «split labeled items» را در این گردش‌کار انجام می‌دهد.
+    """
     labeled = [item for item in items if item.is_labeled]
     if not labeled:
         raise RuntimeError("No CSV-labeled images found.")
@@ -256,6 +340,10 @@ def split_labeled_items(
 
 
 def write_current_split(train_items: list[ImageItem], val_items: list[ImageItem]) -> None:
+    """Write current split for this workflow.
+
+    فارسی: عملیات نوشتن «current split» را در این گردش‌کار انجام می‌دهد.
+    """
     with CURRENT_SPLIT_CSV.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=["split", "image_path", "subset"])
         writer.writeheader()
@@ -265,6 +353,10 @@ def write_current_split(train_items: list[ImageItem], val_items: list[ImageItem]
 
 
 def unique_run_dir() -> Path:
+    """Handle unique run dir for this workflow.
+
+    فارسی: عملیات «unique run dir» را در این گردش‌کار انجام می‌دهد.
+    """
     ensure_dirs()
     base_name = datetime.now().strftime("invoice_segmentation_%Y%m%d_%H%M%S")
     run_dir = RUNS_DIR / base_name
@@ -277,14 +369,26 @@ def unique_run_dir() -> Path:
 
 
 def write_path_list(path: Path, items: list[ImageItem]) -> None:
+    """Write path list for this workflow.
+
+    فارسی: عملیات نوشتن «path list» را در این گردش‌کار انجام می‌دهد.
+    """
     path.write_text("\n".join(str(item.path) for item in items) + "\n", encoding="utf-8")
 
 
 def yaml_path(path: Path) -> str:
+    """Handle yaml path for this workflow.
+
+    فارسی: عملیات «yaml path» را در این گردش‌کار انجام می‌دهد.
+    """
     return str(path).replace("\\", "/")
 
 
 def write_data_yaml(data_yaml: Path, train_list: Path, val_list: Path) -> None:
+    """Write data yaml for this workflow.
+
+    فارسی: عملیات نوشتن «data yaml» را در این گردش‌کار انجام می‌دهد.
+    """
     text = "\n".join(
         [
             f"path: {yaml_path(data_yaml.parent)}",
@@ -300,6 +404,10 @@ def write_data_yaml(data_yaml: Path, train_list: Path, val_list: Path) -> None:
 
 
 def py_string(value: str | Path) -> str:
+    """Handle py string for this workflow.
+
+    فارسی: عملیات «py string» را در این گردش‌کار انجام می‌دهد.
+    """
     return repr(str(value))
 
 
@@ -311,6 +419,10 @@ def write_training_script(
     epochs: int,
     run_name: str,
 ) -> None:
+    """Write training script for this workflow.
+
+    فارسی: عملیات نوشتن «training script» را در این گردش‌کار انجام می‌دهد.
+    """
     script_text = f'''from __future__ import annotations
 
 import csv
@@ -397,6 +509,10 @@ def prepare_training_run(
     model_name: str,
     epochs: int,
 ) -> TrainingReference:
+    """Create a run-local, provenance-aware training package.
+
+    فارسی: بستهٔ آموزش مستقل هر اجرا را همراه اطلاعات منشأ داده آماده می‌کند.
+    """
     train_items, val_items = split_labeled_items(items)
     reference_dir = run_dir / "dataset_reference"
     labels_dir = reference_dir / "labels"
@@ -443,7 +559,15 @@ def prepare_training_run(
 
 
 class InvoiceSegmentationUI:
+    """Provide polygon labeling, split creation, and training controls.
+
+    فارسی: برچسب‌گذاری چندضلعی، ساخت تقسیم داده و کنترل آموزش را فراهم می‌کند.
+    """
     def __init__(self) -> None:
+        """Initialize the instance and its workflow state.
+
+        فارسی: نمونه و وضعیت موردنیاز گردش‌کار را مقداردهی اولیه می‌کند.
+        """
         ensure_dirs()
         self.root = Tk()
         self.root.title("Invoice Segmentation Starter")
@@ -467,6 +591,10 @@ class InvoiceSegmentationUI:
         self.choose_image_folder(initial=True)
 
     def _build_layout(self) -> None:
+        """Handle build layout for this workflow.
+
+        فارسی: عملیات «build layout» را در این گردش‌کار انجام می‌دهد.
+        """
         main = Frame(self.root)
         main.pack(fill=BOTH, expand=True)
 
@@ -515,12 +643,24 @@ class InvoiceSegmentationUI:
         self.root.bind("<Control-Delete>", lambda _event: self.delete_saved_label())
 
     def run(self) -> None:
+        """Handle run for this workflow.
+
+        فارسی: عملیات «run» را در این گردش‌کار انجام می‌دهد.
+        """
         self.root.mainloop()
 
     def set_status(self, text: str) -> None:
+        """Set status for this workflow.
+
+        فارسی: عملیات تنظیم «status» را در این گردش‌کار انجام می‌دهد.
+        """
         self.status.config(text=text)
 
     def choose_image_folder(self, initial: bool = False) -> None:
+        """Let the user choose image folder for this workflow.
+
+        فارسی: عملیات انتخاب کاربر «image folder» را در این گردش‌کار انجام می‌دهد.
+        """
         initial_dir = str(ROOT)
         if SOURCE_PATH_TXT.exists():
             previous = SOURCE_PATH_TXT.read_text(encoding="utf-8").strip()
@@ -538,6 +678,10 @@ class InvoiceSegmentationUI:
         self.load_image_folder(Path(selected))
 
     def load_image_folder(self, folder: Path) -> None:
+        """Load image folder for this workflow.
+
+        فارسی: عملیات بارگذاری «image folder» را در این گردش‌کار انجام می‌دهد.
+        """
         self.source_dir = folder.expanduser().resolve()
         SOURCE_PATH_TXT.write_text(str(self.source_dir), encoding="utf-8")
         self.items = load_items(self.source_dir)
@@ -547,18 +691,30 @@ class InvoiceSegmentationUI:
         self.set_status(f"Loaded {len(self.items)} images.\nLabels CSV: {LABELS_CSV}")
 
     def refresh_list(self) -> None:
+        """Refresh list for this workflow.
+
+        فارسی: عملیات نوسازی «list» را در این گردش‌کار انجام می‌دهد.
+        """
         self.listbox.delete(0, END)
         for item in self.items:
             label_mark = "L" if item.is_labeled else "-"
             self.listbox.insert(END, f"[{label_mark}] {item.subset} | {item.path.name}")
 
     def current_item(self) -> ImageItem | None:
+        """Handle current item for this workflow.
+
+        فارسی: عملیات «current item» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.items:
             return None
         self.current_index = max(0, min(self.current_index, len(self.items) - 1))
         return self.items[self.current_index]
 
     def show_current(self) -> None:
+        """Show current for this workflow.
+
+        فارسی: عملیات نمایش «current» را در این گردش‌کار انجام می‌دهد.
+        """
         item = self.current_item()
         if item is None:
             self.canvas.delete("all")
@@ -576,6 +732,10 @@ class InvoiceSegmentationUI:
         self.listbox.selection_set(self.current_index)
 
     def redraw(self) -> None:
+        """Handle redraw for this workflow.
+
+        فارسی: عملیات «redraw» را در این گردش‌کار انجام می‌دهد.
+        """
         self.canvas.delete("all")
         if self.current_image is None:
             return
@@ -603,6 +763,10 @@ class InvoiceSegmentationUI:
                 self.canvas.create_oval(x_value - 4, y_value - 4, x_value + 4, y_value + 4, fill="#ffdd33", outline="")
 
     def add_point(self, event) -> None:
+        """Handle add point for this workflow.
+
+        فارسی: عملیات «add point» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return
         x_value = (event.x - self.offset_x) / max(self.scale, 1e-6)
@@ -613,15 +777,27 @@ class InvoiceSegmentationUI:
             self.redraw()
 
     def undo_point(self) -> None:
+        """Handle undo point for this workflow.
+
+        فارسی: عملیات «undo point» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.points:
             self.points.pop()
             self.redraw()
 
     def clear_polygon(self) -> None:
+        """Clear polygon for this workflow.
+
+        فارسی: عملیات پاک‌کردن «polygon» را در این گردش‌کار انجام می‌دهد.
+        """
         self.points = []
         self.redraw()
 
     def delete_saved_label(self) -> None:
+        """Delete the selected record for saved label for this workflow.
+
+        فارسی: عملیات حذف رکورد انتخاب‌شده «saved label» را در این گردش‌کار انجام می‌دهد.
+        """
         item = self.current_item()
         if item is None:
             return
@@ -647,6 +823,10 @@ class InvoiceSegmentationUI:
         self.set_status(f"Deleted CSV label for {item.path.name}.\n{LABELS_CSV}")
 
     def save_label(self) -> None:
+        """Persist label for this workflow.
+
+        فارسی: عملیات ذخیره «label» را در این گردش‌کار انجام می‌دهد.
+        """
         item = self.current_item()
         if item is None or self.current_image is None:
             return
@@ -660,6 +840,10 @@ class InvoiceSegmentationUI:
         self.set_status(f"Saved CSV label.\n{LABELS_CSV}")
 
     def update_subset(self) -> None:
+        """Update subset for this workflow.
+
+        فارسی: عملیات به‌روزرسانی «subset» را در این گردش‌کار انجام می‌دهد.
+        """
         item = self.current_item()
         if item is None:
             return
@@ -668,22 +852,38 @@ class InvoiceSegmentationUI:
         self.refresh_list()
 
     def previous_image(self) -> None:
+        """Handle previous image for this workflow.
+
+        فارسی: عملیات «previous image» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.items:
             self.current_index = max(0, self.current_index - 1)
             self.show_current()
 
     def next_image(self) -> None:
+        """Handle next image for this workflow.
+
+        فارسی: عملیات «next image» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.items:
             self.current_index = min(len(self.items) - 1, self.current_index + 1)
             self.show_current()
 
     def on_list_select(self, _event) -> None:
+        """Handle the event for list select for this workflow.
+
+        فارسی: عملیات مدیریت رویداد «list select» را در این گردش‌کار انجام می‌دهد.
+        """
         selection = self.listbox.curselection()
         if selection:
             self.current_index = int(selection[0])
             self.show_current()
 
     def create_split(self) -> None:
+        """Create split for this workflow.
+
+        فارسی: عملیات ساخت «split» را در این گردش‌کار انجام می‌دهد.
+        """
         try:
             train_items, val_items = split_labeled_items(self.items)
             write_current_split(train_items, val_items)
@@ -693,6 +893,10 @@ class InvoiceSegmentationUI:
             messagebox.showerror("Split failed", str(exc))
 
     def train_model(self) -> None:
+        """Handle train model for this workflow.
+
+        فارسی: عملیات «train model» را در این گردش‌کار انجام می‌دهد.
+        """
         try:
             epochs = int(self.epochs_var.get())
             if epochs <= 0:

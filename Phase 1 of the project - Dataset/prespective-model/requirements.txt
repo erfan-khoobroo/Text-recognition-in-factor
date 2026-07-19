@@ -1,4 +1,3 @@
-Pillow>=10.0.0
-ultralytics>=8.2.0
-opencv-python>=4.8.0
-numpy>=1.24.0
+# The repository-level file is the single dependency source of truth.
+# فایل سطح ریشهٔ مخزن، مرجع واحد وابستگی‌های پروژه است.
+-r ../../requirements.txt

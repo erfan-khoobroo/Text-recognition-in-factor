@@ -71,6 +71,10 @@ class DetectionResult:
     metadata: dict = field(default_factory=dict)
 
     def as_dict(self) -> dict:
+        """Return this result as a JSON-serializable dictionary.
+
+        فارسی: نتیجه را به‌صورت دیکشنری قابل ذخیره در JSON برمی‌گرداند.
+        """
         return {
             "success": bool(self.success),
             "confidence": round(float(self.confidence), 4),
@@ -83,6 +87,10 @@ class DetectionResult:
 
 
 def is_supported_image(path: str | Path) -> bool:
+    """Return whether the file has a supported image extension.
+
+    فارسی: بررسی می‌کند آیا پسوند فایل تصویر پشتیبانی می‌شود یا نه.
+    """
     return Path(path).suffix.lower() in SUPPORTED_EXTENSIONS
 
 
@@ -120,10 +128,18 @@ def resize_for_processing(image: np.ndarray, max_dim: int) -> tuple[np.ndarray, 
 
 
 def clamp01(value: float) -> float:
+    """Handle clamp01 for this workflow.
+
+    فارسی: عملیات «clamp01» را در این گردش‌کار انجام می‌دهد.
+    """
     return float(np.clip(value, 0.0, 1.0))
 
 
 def polygon_area(points: np.ndarray) -> float:
+    """Handle polygon area for this workflow.
+
+    فارسی: عملیات «polygon area» را در این گردش‌کار انجام می‌دهد.
+    """
     pts = np.asarray(points, dtype=np.float32).reshape(-1, 2)
     x_values = pts[:, 0]
     y_values = pts[:, 1]
@@ -161,6 +177,10 @@ def order_quad_points(points: np.ndarray) -> np.ndarray:
 
 
 def clip_quad_to_image(quad: np.ndarray, width: int, height: int) -> np.ndarray:
+    """Handle clip quad to image for this workflow.
+
+    فارسی: عملیات «clip quad to image» را در این گردش‌کار انجام می‌دهد.
+    """
     clipped = np.asarray(quad, dtype=np.float32).copy()
     clipped[:, 0] = np.clip(clipped[:, 0], 0, max(width - 1, 0))
     clipped[:, 1] = np.clip(clipped[:, 1], 0, max(height - 1, 0))
@@ -168,12 +188,20 @@ def clip_quad_to_image(quad: np.ndarray, width: int, height: int) -> np.ndarray:
 
 
 def scale_quad_to_original(quad: np.ndarray, scale: float) -> np.ndarray:
+    """Handle scale quad to original for this workflow.
+
+    فارسی: عملیات «scale quad to original» را در این گردش‌کار انجام می‌دهد.
+    """
     if scale == 1.0:
         return quad.astype(np.float32)
     return (quad / scale).astype(np.float32)
 
 
 def edge_length(point_a: np.ndarray, point_b: np.ndarray) -> float:
+    """Handle edge length for this workflow.
+
+    فارسی: عملیات «edge length» را در این گردش‌کار انجام می‌دهد.
+    """
     return float(np.linalg.norm(np.asarray(point_a) - np.asarray(point_b)))
 
 
@@ -215,6 +243,10 @@ def normalize_luminance(image: np.ndarray) -> np.ndarray:
 
 
 def border_samples_lab(lab: np.ndarray, margin_ratio: float = 0.04) -> np.ndarray:
+    """Handle border samples lab for this workflow.
+
+    فارسی: عملیات «border samples lab» را در این گردش‌کار انجام می‌دهد.
+    """
     height, width = lab.shape[:2]
     margin = max(5, int(round(min(height, width) * margin_ratio)))
     return np.concatenate(
@@ -263,6 +295,10 @@ def background_likelihood(image: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def auto_canny(gray: np.ndarray, sigma: float = 0.33) -> np.ndarray:
+    """Handle auto canny for this workflow.
+
+    فارسی: عملیات «auto canny» را در این گردش‌کار انجام می‌دهد.
+    """
     median = float(np.median(gray))
     lower = int(max(0, (1.0 - sigma) * median))
     upper = int(min(255, (1.0 + sigma) * median))
@@ -373,6 +409,10 @@ def contour_to_quads(contour: np.ndarray, image_shape: tuple[int, int, int]) -> 
 
 
 def edge_touch_flags(quad: np.ndarray, width: int, height: int, margin_ratio: float) -> dict[str, bool]:
+    """Handle edge touch flags for this workflow.
+
+    فارسی: عملیات «edge touch flags» را در این گردش‌کار انجام می‌دهد.
+    """
     margin = max(2.0, min(width, height) * margin_ratio)
     visible = clip_quad_to_image(order_quad_points(quad), width, height)
     return {
@@ -420,12 +460,20 @@ def complete_clipped_quad(quad: np.ndarray, image_shape: tuple[int, int, int], c
 
 
 def expand_quad(quad: np.ndarray, factor: float) -> np.ndarray:
+    """Handle expand quad for this workflow.
+
+    فارسی: عملیات «expand quad» را در این گردش‌کار انجام می‌دهد.
+    """
     ordered = order_quad_points(quad)
     center = np.mean(ordered, axis=0)
     return (center + (ordered - center) * float(factor)).astype(np.float32)
 
 
 def largest_component_ratio(mask: np.ndarray) -> float:
+    """Handle largest component ratio for this workflow.
+
+    فارسی: عملیات «largest component ratio» را در این گردش‌کار انجام می‌دهد.
+    """
     if mask is None or mask.size == 0:
         return 0.0
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
@@ -435,6 +483,10 @@ def largest_component_ratio(mask: np.ndarray) -> float:
 
 
 def count_components(mask: np.ndarray, min_area: int, max_area: int | None = None) -> int:
+    """Handle count components for this workflow.
+
+    فارسی: عملیات «count components» را در این گردش‌کار انجام می‌دهد.
+    """
     count, _, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
     total = 0
     for index in range(1, count):
@@ -448,6 +500,10 @@ def count_components(mask: np.ndarray, min_area: int, max_area: int | None = Non
 
 
 def inner_region(array: np.ndarray, margin_ratio: float = 0.04) -> np.ndarray:
+    """Handle inner region for this workflow.
+
+    فارسی: عملیات «inner region» را در این گردش‌کار انجام می‌دهد.
+    """
     height, width = array.shape[:2]
     margin_x = int(round(width * margin_ratio))
     margin_y = int(round(height * margin_ratio))
@@ -459,6 +515,10 @@ def inner_region(array: np.ndarray, margin_ratio: float = 0.04) -> np.ndarray:
 
 
 def border_ring(array: np.ndarray, margin_ratio: float = 0.08) -> np.ndarray:
+    """Handle border ring for this workflow.
+
+    فارسی: عملیات «border ring» را در این گردش‌کار انجام می‌دهد.
+    """
     height, width = array.shape[:2]
     margin_x = max(1, int(round(width * margin_ratio)))
     margin_y = max(1, int(round(height * margin_ratio)))
@@ -471,6 +531,10 @@ def border_ring(array: np.ndarray, margin_ratio: float = 0.08) -> np.ndarray:
 
 
 def warp_quad_for_analysis(image: np.ndarray, quad: np.ndarray, config: RectifierConfig) -> Optional[np.ndarray]:
+    """Handle warp quad for analysis for this workflow.
+
+    فارسی: عملیات «warp quad for analysis» را در این گردش‌کار انجام می‌دهد.
+    """
     ordered = order_quad_points(quad)
     top = edge_length(ordered[0], ordered[1])
     right = edge_length(ordered[1], ordered[2])
@@ -763,6 +827,10 @@ def score_quad(quad: np.ndarray, image: np.ndarray, method: str, mask_name: str,
 
 
 def collect_candidates(image: np.ndarray, config: RectifierConfig) -> list[dict]:
+    """Collect candidates for this workflow.
+
+    فارسی: عملیات گردآوری «candidates» را در این گردش‌کار انجام می‌دهد.
+    """
     candidates: list[dict] = []
     base_candidates: list[dict] = []
 
@@ -823,6 +891,10 @@ def hard_reject_candidate(candidate: dict, config: RectifierConfig) -> bool:
 
 
 def summarize_candidate(candidate: dict, rank: int) -> dict:
+    """Handle summarize candidate for this workflow.
+
+    فارسی: عملیات «summarize candidate» را در این گردش‌کار انجام می‌دهد.
+    """
     fields = [
         "confidence",
         "area_ratio",
@@ -1013,6 +1085,10 @@ async def rectify_image_files_async(
     output_dir: str | Path | None = None,
     config: RectifierConfig | None = None,
 ) -> list[dict]:
+    """Handle rectify image files async for this workflow.
+
+    فارسی: عملیات «rectify image files async» را در این گردش‌کار انجام می‌دهد.
+    """
     tasks = []
     output_dir_path = Path(output_dir) if output_dir is not None else None
     for path in paths:
@@ -1035,6 +1111,10 @@ def rectify_image_files_parallel(
     output_dir_path = Path(output_dir) if output_dir is not None else None
 
     def worker(path: str | Path) -> dict:
+        """Handle worker for this workflow.
+
+        فارسی: عملیات «worker» را در این گردش‌کار انجام می‌دهد.
+        """
         output_path = None
         if output_dir_path is not None:
             output_path = output_dir_path / f"{Path(path).stem}_rectified{Path(path).suffix}"
@@ -1047,6 +1127,10 @@ def rectify_image_files_parallel(
 
 
 def resize_preview(image: np.ndarray, max_dim: int) -> np.ndarray:
+    """Resize preview for this workflow.
+
+    فارسی: عملیات تغییر اندازه «preview» را در این گردش‌کار انجام می‌دهد.
+    """
     height, width = image.shape[:2]
     largest = max(height, width)
     if largest <= max_dim:
@@ -1060,6 +1144,10 @@ def resize_preview(image: np.ndarray, max_dim: int) -> np.ndarray:
 
 
 def draw_quad(image: np.ndarray, quad: Optional[np.ndarray], color: tuple[int, int, int], thickness: int = 3) -> np.ndarray:
+    """Draw quad for this workflow.
+
+    فارسی: عملیات ترسیم «quad» را در این گردش‌کار انجام می‌دهد.
+    """
     preview = image.copy()
     if quad is None:
         return preview
@@ -1106,6 +1194,10 @@ def pick_images_with_dialog() -> list[Path]:
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse and validate command-line arguments.
+
+    فارسی: آرگومان‌های خط فرمان را تجزیه و اعتبارسنجی می‌کند.
+    """
     parser = argparse.ArgumentParser(description="Detect and correct invoice perspective.")
     parser.add_argument("images", nargs="*", help="Image paths. Empty opens a file picker.")
     parser.add_argument("--output-dir", default=None, help="Optional folder for saving rectified images.")

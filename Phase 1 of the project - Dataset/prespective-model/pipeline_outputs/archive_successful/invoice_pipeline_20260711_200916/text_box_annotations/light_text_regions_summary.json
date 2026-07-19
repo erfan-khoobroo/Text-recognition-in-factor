@@ -1,0 +1,12 @@
+{
+    "total_selected_images": 70,
+    "annotated_images": 0,
+    "total_boxes": 0,
+    "selected_group_distribution": {
+        "invoice_pipeline_20260711_200916/_temp_rectified_images": 70
+    },
+    "status_distribution": {
+        "unlabeled": 70
+    },
+    "mean_boxes_per_annotated_image": 0
+}

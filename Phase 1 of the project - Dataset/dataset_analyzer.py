@@ -57,6 +57,7 @@ import time
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from datetime import datetime
 from pathlib import Path
 from tqdm import tqdm
 from concurrent.futures import ThreadPoolExecutor
@@ -126,7 +127,13 @@ CSV_COLUMN_DESCRIPTIONS = {
     "capture_angle_estimate":
         "Perspective distortion proxy, not a calibrated physical angle",
     "analysis_resolution":
-        "Resolution used for analysis after safe downscaling"
+        "Resolution used for analysis after safe downscaling",
+    "perspective_label_available":
+        "1 when the image has a polygon in prespective-model/dataset/labels.csv",
+    "text_label_eligible":
+        "1 when allowed into the Phase-1 light text-region labeling sample",
+    "text_label_exclusion_reason":
+        "rejected_quality and/or mobile_without_perspective_label"
 }
 
 # Async/concurrent processing
@@ -171,11 +178,19 @@ DOCUMENT_BOUNDS_MARGIN_RATIO = 0.04
 # ==========================================================
 
 def setup_directories():
+    """Handle setup directories for this workflow.
+
+    فارسی: عملیات «setup directories» را در این گردش‌کار انجام می‌دهد.
+    """
     os.makedirs(OUTPUT_METADATA_DIR, exist_ok=True)
     os.makedirs(OUTPUT_REPORTS_DIR, exist_ok=True)
 
 
 def setup_logging():
+    """Handle setup logging for this workflow.
+
+    فارسی: عملیات «setup logging» را در این گردش‌کار انجام می‌دهد.
+    """
     logging.basicConfig(
         filename=os.path.join(
             OUTPUT_METADATA_DIR,
@@ -187,10 +202,18 @@ def setup_logging():
 
 
 def normalize_mapping_key(path):
+    """Normalize mapping key for this workflow.
+
+    فارسی: عملیات نرمال‌سازی «mapping key» را در این گردش‌کار انجام می‌دهد.
+    """
     return Path(path).as_posix().lower()
 
 
 def infer_capture_device_from_path(path):
+    """Infer capture device from path for this workflow.
+
+    فارسی: عملیات استنتاج «capture device from path» را در این گردش‌کار انجام می‌دهد.
+    """
     path_obj = Path(path)
     directory_parts = [
         part.lower()
@@ -210,6 +233,10 @@ def infer_capture_device_from_path(path):
 
 
 def get_capture_device(path):
+    """Return capture device for this workflow.
+
+    فارسی: عملیات دریافت «capture device» را در این گردش‌کار انجام می‌دهد.
+    """
     if CAPTURE_MODE in ["mobile", "scanner", "camera"]:
         return CAPTURE_MODE
 
@@ -436,6 +463,10 @@ def estimate_skew(gray):
 
 def edge_length(p1, p2):
 
+    """Handle edge length for this workflow.
+
+    فارسی: عملیات «edge length» را در این گردش‌کار انجام می‌دهد.
+    """
     return float(
         np.linalg.norm(
             np.array(p1, dtype=np.float32)
@@ -446,6 +477,10 @@ def edge_length(p1, p2):
 
 def order_quad_points(points):
 
+    """Handle order quad points for this workflow.
+
+    فارسی: عملیات «order quad points» را در این گردش‌کار انجام می‌دهد.
+    """
     pts = np.array(points, dtype=np.float32)
 
     sums = pts.sum(axis=1)
@@ -469,6 +504,10 @@ def order_quad_points(points):
 
 def resize_for_document_detection(gray):
 
+    """Resize for document detection for this workflow.
+
+    فارسی: عملیات تغییر اندازه «for document detection» را در این گردش‌کار انجام می‌دهد.
+    """
     h, w = gray.shape
     max_dim = max(h, w)
 
@@ -488,6 +527,10 @@ def resize_for_document_detection(gray):
 
 def approx_contour_as_quad(contour):
 
+    """Handle approx contour as quad for this workflow.
+
+    فارسی: عملیات «approx contour as quad» را در این گردش‌کار انجام می‌دهد.
+    """
     perimeter = cv2.arcLength(contour, True)
 
     for epsilon_ratio in (0.015, 0.025, 0.04, 0.06):
@@ -518,6 +561,10 @@ def approx_contour_as_quad(contour):
 
 def polygon_area(points):
 
+    """Handle polygon area for this workflow.
+
+    فارسی: عملیات «polygon area» را در این گردش‌کار انجام می‌دهد.
+    """
     pts = np.array(points, dtype=np.float32)
     x = pts[:, 0]
     y = pts[:, 1]
@@ -532,6 +579,10 @@ def polygon_area(points):
 
 def quad_bbox_metrics(quad, image_width, image_height):
 
+    """Handle quad bbox metrics for this workflow.
+
+    فارسی: عملیات «quad bbox metrics» را در این گردش‌کار انجام می‌دهد.
+    """
     x_values = quad[:, 0]
     y_values = quad[:, 1]
 
@@ -555,6 +606,10 @@ def quad_bbox_metrics(quad, image_width, image_height):
 
 def is_document_quad_candidate(quad, image_width, image_height):
 
+    """Return whether document quad candidate for this workflow.
+
+    فارسی: عملیات بررسی شرط «document quad candidate» را در این گردش‌کار انجام می‌دهد.
+    """
     image_area = image_width * image_height
     area_ratio = polygon_area(quad) / max(image_area, 1)
 
@@ -667,6 +722,10 @@ def find_document_quad(gray):
 
 def angle_proxy_from_opposite_edges(edge_a, edge_b):
 
+    """Handle angle proxy from opposite edges for this workflow.
+
+    فارسی: عملیات «angle proxy from opposite edges» را در این گردش‌کار انجام می‌دهد.
+    """
     max_edge = max(edge_a, edge_b, 1e-6)
     min_edge = min(edge_a, edge_b)
     ratio = np.clip(min_edge / max_edge, 0.0, 1.0)
@@ -676,6 +735,10 @@ def angle_proxy_from_opposite_edges(edge_a, edge_b):
 
 def label_capture_angle(angle):
 
+    """Handle label capture angle for this workflow.
+
+    فارسی: عملیات «label capture angle» را در این گردش‌کار انجام می‌دهد.
+    """
     if angle <= CAPTURE_ANGLE_LOW_THRESHOLD:
         return "0_5"
     if angle <= CAPTURE_ANGLE_MEDIUM_THRESHOLD:
@@ -693,6 +756,10 @@ def is_scan_like_capture(
         detection_method
 ):
 
+    """Return whether scan like capture for this workflow.
+
+    فارسی: عملیات بررسی شرط «scan like capture» را در این گردش‌کار انجام می‌دهد.
+    """
     if detection_method == "scan_like_image_bounds":
         return True
 
@@ -709,6 +776,10 @@ def is_scan_like_capture(
 
 def scan_like_capture_features(detection_method):
 
+    """Handle scan like capture features for this workflow.
+
+    فارسی: عملیات «scan like capture features» را در این گردش‌کار انجام می‌دهد.
+    """
     return {
         "capture_angle_estimate":
             0.0,
@@ -878,6 +949,97 @@ def numeric_stats(series):
     }
 
 
+def load_perspective_model_status():
+    """Load perspective model status for this workflow.
+
+    فارسی: عملیات بارگذاری «perspective model status» را در این گردش‌کار انجام می‌دهد.
+    """
+    base_dir = Path(__file__).resolve().parent
+    model_dir = base_dir / "prespective-model"
+    labels_path = model_dir / "dataset" / "labels.csv"
+    split_path = model_dir / "dataset" / "current_split.csv"
+    runs_dir = model_dir / "runs"
+
+    status = {
+        "labels_csv": str(labels_path),
+        "labeled_images": 0,
+        "current_split": {},
+        "latest_model_path": None,
+        "latest_run": None,
+        "latest_metrics": {},
+    }
+
+    if labels_path.exists():
+        labels_df = pd.read_csv(labels_path, encoding="utf-8-sig")
+        status["labeled_images"] = int(
+            labels_df.get("points", pd.Series(dtype=str))
+            .fillna("")
+            .astype(str)
+            .str.strip()
+            .ne("")
+            .sum()
+        )
+
+    if split_path.exists():
+        split_df = pd.read_csv(split_path, encoding="utf-8-sig")
+        status["current_split"] = {
+            str(key): int(value)
+            for key, value in split_df.get(
+                "split",
+                pd.Series(dtype=str)
+            ).value_counts().to_dict().items()
+        }
+
+    candidates = list(runs_dir.glob("*/weights/best.pt"))
+    if not candidates:
+        return status
+
+    latest_model = max(candidates, key=lambda path: path.stat().st_mtime)
+    run_dir = latest_model.parent.parent
+    status["latest_model_path"] = str(latest_model)
+    status["latest_run"] = run_dir.name
+    results_path = run_dir / "results.csv"
+
+    if results_path.exists():
+        results_df = pd.read_csv(results_path)
+        if not results_df.empty:
+            final_row = results_df.iloc[-1]
+            metric_names = [
+                "epoch",
+                "metrics/precision(B)",
+                "metrics/recall(B)",
+                "metrics/mAP50(B)",
+                "metrics/mAP50-95(B)",
+                "metrics/precision(M)",
+                "metrics/recall(M)",
+                "metrics/mAP50(M)",
+                "metrics/mAP50-95(M)",
+            ]
+            status["latest_metrics"] = {
+                name: round(float(final_row[name]), 6)
+                for name in metric_names
+                if name in final_row and pd.notna(final_row[name])
+            }
+
+    return status
+
+
+def load_light_annotation_status():
+    """Load light annotation status for this workflow.
+
+    فارسی: عملیات بارگذاری «light annotation status» را در این گردش‌کار انجام می‌دهد.
+    """
+    summary_path = (
+        Path(__file__).resolve().parent
+        / "annotations"
+        / "light_text_regions_summary.json"
+    )
+    if not summary_path.exists():
+        return {}
+    with summary_path.open("r", encoding="utf-8") as file:
+        return json.load(file)
+
+
 def create_histogram(series, title, filename):
     """Create a histogram from numeric values and tolerate empty columns.
 
@@ -926,6 +1088,7 @@ def create_summary(df):
     تولید گزارش خلاصه JSON از ردیف‌های CSV هر تصویر.
     """
     summary = {
+        "metadata_updated_at": datetime.now().isoformat(timespec="seconds"),
         "total_images": int(len(df)),
         "csv_column_descriptions": CSV_COLUMN_DESCRIPTIONS,
         "quality_status_descriptions": QUALITY_STATUS_DESCRIPTIONS,
@@ -969,7 +1132,68 @@ def create_summary(df):
             count_values(df, "failure_reason"),
 
         "processing_time_ms":
-            numeric_stats(df.get("processing_time_ms"))
+            numeric_stats(df.get("processing_time_ms")),
+
+        "phase1_text_label_eligibility": {
+            "policy": (
+                "Exclude rejected images. For images under raw-picture/Mobile, "
+                "also require a perspective polygon in "
+                "prespective-model/dataset/labels.csv."
+            ),
+            "eligible_images": int(
+                pd.to_numeric(
+                    df.get("text_label_eligible"),
+                    errors="coerce"
+                ).fillna(0).sum()
+            ),
+            "excluded_images": int(
+                len(df) - pd.to_numeric(
+                    df.get("text_label_eligible"),
+                    errors="coerce"
+                ).fillna(0).sum()
+            ),
+            "exclusion_reason_distribution": count_values(
+                df,
+                "text_label_exclusion_reason"
+            ),
+            "rejected_quality": int(
+                df.get("text_label_exclusion_reason", pd.Series(dtype=str))
+                .fillna("")
+                .astype(str)
+                .str.contains("rejected_quality", regex=False)
+                .sum()
+            ),
+            "mobile_without_perspective_label": int(
+                df.get("text_label_exclusion_reason", pd.Series(dtype=str))
+                .fillna("")
+                .astype(str)
+                .str.contains(
+                    "mobile_without_perspective_label",
+                    regex=False
+                )
+                .sum()
+            ),
+            "excluded_by_both_rules": int(
+                df.get("text_label_exclusion_reason", pd.Series(dtype=str))
+                .fillna("")
+                .astype(str)
+                .eq(
+                    "rejected_quality|mobile_without_perspective_label"
+                )
+                .sum()
+            ),
+            "sample_ratio": 0.20,
+            "sample_target_images": int(
+                np.floor(
+                    pd.to_numeric(
+                        df.get("text_label_eligible"),
+                        errors="coerce"
+                    ).fillna(0).sum() * 0.20
+                )
+            )
+        },
+        "perspective_segmentation_model": load_perspective_model_status(),
+        "light_text_annotation": load_light_annotation_status(),
     }
 
     with open(
@@ -999,6 +1223,53 @@ def is_usable_status(quality_status):
     review_required همچنان usable است.
     """
     return quality_status in USABLE_QUALITY_STATUSES
+
+
+def add_text_label_eligibility_columns(df):
+    """Handle add text label eligibility columns for this workflow.
+
+    فارسی: عملیات «add text label eligibility columns» را در این گردش‌کار انجام می‌دهد.
+    """
+    from light_text_annotator import (
+        MOBILE_IMAGE_ROOT,
+        canonical_path,
+        load_perspective_labeled_image_paths,
+    )
+
+    perspective_paths = load_perspective_labeled_image_paths()
+    mobile_root = canonical_path(MOBILE_IMAGE_ROOT).rstrip("\\/")
+    perspective_available = []
+    text_label_eligible = []
+    exclusion_reasons = []
+
+    for _, row in df.iterrows():
+        image_path = canonical_path(
+            row.get("relative_path"),
+            Path(__file__).resolve().parent
+        )
+        has_perspective_label = image_path in perspective_paths
+        is_mobile = image_path.startswith(mobile_root + "\\")
+        is_rejected = (
+            str(row.get("quality_status", "")).strip().lower()
+            == QUALITY_REJECTED
+            or str(row.get("usable", "")).strip() in {"0", "0.0", "false"}
+        )
+
+        reasons = []
+        if is_rejected:
+            reasons.append("rejected_quality")
+        if is_mobile and not has_perspective_label:
+            reasons.append("mobile_without_perspective_label")
+
+        perspective_available.append(1 if has_perspective_label else 0)
+        text_label_eligible.append(0 if reasons else 1)
+        exclusion_reasons.append("|".join(reasons))
+
+    df = df.copy()
+    df["perspective_label_available"] = perspective_available
+    df["text_label_eligible"] = text_label_eligible
+    df["text_label_exclusion_reason"] = exclusion_reasons
+    return df
 
 
 def determine_quality_status(
@@ -1107,6 +1378,10 @@ def create_failed_row(path, failure_reason, processing_time_ms):
 
 
 def process_image(path):
+    """Process image for this workflow.
+
+    فارسی: عملیات پردازش «image» را در این گردش‌کار انجام می‌دهد.
+    """
     started_at = time.perf_counter()
 
     try:
@@ -1339,6 +1614,10 @@ def process_image(path):
 
 async def process_image_async(path, executor, semaphore):
 
+    """Process image async for this workflow.
+
+    فارسی: عملیات پردازش «image async» را در این گردش‌کار انجام می‌دهد.
+    """
     async with semaphore:
         loop = asyncio.get_running_loop()
 
@@ -1351,6 +1630,10 @@ async def process_image_async(path, executor, semaphore):
 
 async def analyze_images_async(image_files):
 
+    """Handle analyze images async for this workflow.
+
+    فارسی: عملیات «analyze images async» را در این گردش‌کار انجام می‌دهد.
+    """
     if not image_files:
         return []
 
@@ -1387,6 +1670,10 @@ async def analyze_images_async(image_files):
 
 def main():
 
+    """Run the command-line entry point for this program.
+
+    فارسی: نقطهٔ ورود خط فرمان این برنامه را اجرا می‌کند.
+    """
     setup_directories()
     setup_logging()
 
@@ -1404,6 +1691,8 @@ def main():
     if df.empty:
         print("No images were analyzed. Check RAW_FOLDER and file extensions.")
         return
+
+    df = add_text_label_eligibility_columns(df)
 
     csv_path = os.path.join(
         OUTPUT_METADATA_DIR,

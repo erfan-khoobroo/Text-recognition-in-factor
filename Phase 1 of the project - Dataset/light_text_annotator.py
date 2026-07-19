@@ -17,6 +17,15 @@ Controls in annotation window:
 - k: mark current image as skipped and go next
 - r: mark current image as rejected/out of scope and go next
 - q or Esc: save and quit
+
+فارسی:
+- این فایل منطق انتخاب نمونه، ادغام وضعیت‌های قبلی و ذخیرهٔ ناحیه‌های متنی را
+  برای ارزیابی پیش‌پردازش فاز یک پیاده‌سازی می‌کند؛ خروجی آن دادهٔ آموزش OCR نیست.
+- CSV/JSON موجود حفظ و با انتخاب‌های جدید ادغام می‌شود و مسیر ``source_path``
+  مرجع اتصال هر برچسب به تصویر اصلی است.
+- تصاویر Scan مستقیماً از فایل اصلی نمایش داده می‌شوند. تصاویر Mobile فقط در
+  صورت وجود خروجی معتبر اصلاح پرسپکتیو می‌توانند از نمای موقت استفاده کنند.
+- ابزار هیچ تصویر اصلی را حذف، جابه‌جا یا بازنویسی نمی‌کند.
 """
 
 import argparse
@@ -39,6 +48,13 @@ ANNOTATION_JSON = "light_text_regions.json"
 ANNOTATION_CSV = "light_text_regions.csv"
 SUMMARY_JSON = "light_text_regions_summary.json"
 
+BASE_DIR = Path(__file__).resolve().parent
+DATASET_METADATA_CSV = BASE_DIR / "metadata" / "dataset_analysis.csv"
+PERSPECTIVE_LABELS_CSV = (
+    BASE_DIR / "prespective-model" / "dataset" / "labels.csv"
+)
+MOBILE_IMAGE_ROOT = BASE_DIR / "raw-picture" / "Mobile"
+
 MAX_PHASE1_SAMPLE_RATIO = 0.20
 DEFAULT_SAMPLE_RATIO = 0.20
 DEFAULT_DISPLAY_MAX_WIDTH = 1400
@@ -51,14 +67,124 @@ SUPPORTED_EXTENSIONS = {
 
 
 def ensure_output_dir(output_dir):
+    """Handle ensure output dir for this workflow.
+
+    فارسی: عملیات «ensure output dir» را در این گردش‌کار انجام می‌دهد.
+    """
     os.makedirs(output_dir, exist_ok=True)
 
 
 def normalize_path(path):
+    """Normalize path for this workflow.
+
+    فارسی: عملیات نرمال‌سازی «path» را در این گردش‌کار انجام می‌دهد.
+    """
     return Path(path).as_posix()
 
 
+def canonical_path(path, base_dir=None):
+    """Handle canonical path for this workflow.
+
+    فارسی: عملیات «canonical path» را در این گردش‌کار انجام می‌دهد.
+    """
+    path_obj = Path(path)
+
+    if not path_obj.is_absolute() and base_dir is not None:
+        path_obj = Path(base_dir) / path_obj
+
+    return str(path_obj.resolve()).casefold()
+
+
+def load_rejected_image_paths(metadata_csv=DATASET_METADATA_CSV):
+    """Load rejected image paths for this workflow.
+
+    فارسی: عملیات بارگذاری «rejected image paths» را در این گردش‌کار انجام می‌دهد.
+    """
+    rejected = set()
+    metadata_path = Path(metadata_csv)
+
+    if not metadata_path.exists():
+        return rejected
+
+    with metadata_path.open("r", encoding="utf-8-sig", newline="") as file:
+        for row in csv.DictReader(file):
+            status = (row.get("quality_status") or "").strip().lower()
+            usable = (row.get("usable") or "").strip().lower()
+            if status != "rejected" and usable not in {"0", "false"}:
+                continue
+
+            relative_path = row.get("relative_path")
+            if relative_path:
+                rejected.add(canonical_path(relative_path, BASE_DIR))
+
+    return rejected
+
+
+def load_perspective_labeled_image_paths(labels_csv=PERSPECTIVE_LABELS_CSV):
+    """Load perspective labeled image paths for this workflow.
+
+    فارسی: عملیات بارگذاری «perspective labeled image paths» را در این گردش‌کار انجام می‌دهد.
+    """
+    labeled = set()
+    labels_path = Path(labels_csv)
+
+    if not labels_path.exists():
+        return labeled
+
+    with labels_path.open("r", encoding="utf-8-sig", newline="") as file:
+        for row in csv.DictReader(file):
+            image_path = row.get("image_path")
+            points = (row.get("points") or "").strip()
+            if image_path and points:
+                labeled.add(canonical_path(image_path))
+
+    return labeled
+
+
+def filter_phase1_text_label_images(image_files):
+    """Keep quality-approved images and require perspective labels for Mobile."""
+    rejected_paths = load_rejected_image_paths()
+    perspective_paths = load_perspective_labeled_image_paths()
+    mobile_root = canonical_path(MOBILE_IMAGE_ROOT).rstrip("\\/")
+
+    eligible = []
+    stats = {
+        "input_images": len(image_files),
+        "eligible_images": 0,
+        "excluded_images": 0,
+        "rejected_quality": 0,
+        "mobile_without_perspective_label": 0,
+        "excluded_by_both_rules": 0,
+    }
+
+    for path in image_files:
+        key = canonical_path(path)
+        is_rejected = key in rejected_paths
+        is_mobile = key.startswith(mobile_root + "\\")
+        missing_perspective_label = is_mobile and key not in perspective_paths
+
+        if is_rejected:
+            stats["rejected_quality"] += 1
+        if missing_perspective_label:
+            stats["mobile_without_perspective_label"] += 1
+        if is_rejected and missing_perspective_label:
+            stats["excluded_by_both_rules"] += 1
+
+        if is_rejected or missing_perspective_label:
+            continue
+
+        eligible.append(path)
+
+    stats["eligible_images"] = len(eligible)
+    stats["excluded_images"] = len(image_files) - len(eligible)
+    return eligible, stats
+
+
 def get_all_images(folder):
+    """Return all images for this workflow.
+
+    فارسی: عملیات دریافت «all images» را در این گردش‌کار انجام می‌دهد.
+    """
     image_files = []
 
     for path in Path(folder).rglob("*"):
@@ -71,6 +197,10 @@ def get_all_images(folder):
 
 
 def get_group_name(path):
+    """Return group name for this workflow.
+
+    فارسی: عملیات دریافت «group name» را در این گردش‌کار انجام می‌دهد.
+    """
     path_obj = Path(path)
     parent_parts = list(path_obj.parent.parts)
 
@@ -88,6 +218,10 @@ def get_group_name(path):
 
 
 def stable_image_id(relative_path):
+    """Handle stable image id for this workflow.
+
+    فارسی: عملیات «stable image id» را در این گردش‌کار انجام می‌دهد.
+    """
     return hashlib.sha1(
         normalize_path(relative_path).encode("utf-8")
     ).hexdigest()[:16]
@@ -108,6 +242,10 @@ def read_image_unicode(path):
 
 
 def resize_for_display(image, max_width, max_height):
+    """Resize for display for this workflow.
+
+    فارسی: عملیات تغییر اندازه «for display» را در این گردش‌کار انجام می‌دهد.
+    """
     h, w = image.shape[:2]
 
     scale = min(
@@ -132,6 +270,10 @@ def resize_for_display(image, max_width, max_height):
 
 
 def balanced_sample(image_files, sample_ratio, seed):
+    """Handle balanced sample for this workflow.
+
+    فارسی: عملیات «balanced sample» را در این گردش‌کار انجام می‌دهد.
+    """
     if sample_ratio <= 0:
         return []
 
@@ -186,10 +328,23 @@ def balanced_sample(image_files, sample_ratio, seed):
     return selected
 
 
-def build_item(path, raw_folder):
-    relative_path = normalize_path(
-        os.path.relpath(path, raw_folder)
-    )
+def build_item(
+        path,
+        raw_folder,
+        source_path=None,
+        relative_path=None,
+        group_name=None,
+        file_name=None,
+        processing_mode="original",
+        temporary_image=False
+):
+    """Build item for this workflow.
+
+    فارسی: عملیات ساخت «item» را در این گردش‌کار انجام می‌دهد.
+    """
+    if relative_path is None:
+        relative_path = os.path.relpath(path, raw_folder)
+    relative_path = normalize_path(relative_path)
 
     image = read_image_unicode(path)
 
@@ -199,11 +354,16 @@ def build_item(path, raw_folder):
     else:
         height, width = image.shape[:2]
 
+    stable_source = source_path or relative_path
     return {
-        "image_id": stable_image_id(relative_path),
-        "file_name": os.path.basename(path),
+        "image_id": stable_image_id(normalize_path(stable_source)),
+        "file_name": file_name or os.path.basename(path),
         "relative_path": relative_path,
-        "group_name": get_group_name(path),
+        "image_path": normalize_path(path),
+        "source_path": normalize_path(source_path) if source_path else "",
+        "processing_mode": processing_mode,
+        "temporary_image": bool(temporary_image),
+        "group_name": group_name or get_group_name(source_path or path),
         "width": width,
         "height": height,
         "status": "unlabeled",
@@ -213,6 +373,10 @@ def build_item(path, raw_folder):
 
 
 def load_annotation_file(path):
+    """Load annotation file for this workflow.
+
+    فارسی: عملیات بارگذاری «annotation file» را در این گردش‌کار انجام می‌دهد.
+    """
     if not os.path.exists(path):
         return None
 
@@ -221,6 +385,10 @@ def load_annotation_file(path):
 
 
 def merge_existing_items(items, existing_data):
+    """Merge existing items for this workflow.
+
+    فارسی: عملیات ادغام «existing items» را در این گردش‌کار انجام می‌دهد.
+    """
     if not existing_data:
         return items
 
@@ -235,8 +403,19 @@ def merge_existing_items(items, existing_data):
         existing_item = existing_by_path.get(item["relative_path"])
 
         if existing_item:
-            # Preserve existing boxes/status while adding newer metadata fields.
-            # This lets old annotation files survive dataset growth.
+            # Preserve labels/status, but refresh the current display path and metadata.
+            for key in (
+                "file_name",
+                "relative_path",
+                "image_path",
+                "source_path",
+                "processing_mode",
+                "temporary_image",
+                "group_name",
+                "width",
+                "height",
+            ):
+                existing_item[key] = item.get(key)
             for key, value in item.items():
                 existing_item.setdefault(key, value)
             merged.append(existing_item)
@@ -264,23 +443,64 @@ def build_items_from_selection(selection_json, raw_folder):
     items = []
     image_files = []
 
+    selected_entries = []
+
     for selected_item in selection_data.get("items", []):
         relative_path = selected_item.get("relative_path")
 
         if not relative_path:
             continue
 
-        image_path = os.path.join(
-            raw_folder,
-            relative_path.replace("/", os.sep)
-        )
+        explicit_image_path = selected_item.get("image_path")
+        if explicit_image_path:
+            image_path = explicit_image_path
+        else:
+            image_path = os.path.join(
+                raw_folder,
+                relative_path.replace("/", os.sep)
+            )
+        selected_entries.append((selected_item, image_path))
+
+    eligible_files, _ = filter_phase1_text_label_images(
+        [image_path for _, image_path in selected_entries]
+    )
+    eligible_keys = {canonical_path(path) for path in eligible_files}
+
+    for selected_item, image_path in selected_entries:
+        if canonical_path(image_path) not in eligible_keys:
+            continue
+
         image_files.append(image_path)
-        items.append(build_item(image_path, raw_folder))
+        items.append(
+            build_item(
+                image_path,
+                raw_folder,
+                source_path=selected_item.get("source_path"),
+                relative_path=selected_item.get(
+                    "annotation_relative_path",
+                    selected_item.get("relative_path")
+                ),
+                group_name=selected_item.get("group_name"),
+                file_name=selected_item.get("file_name"),
+                processing_mode=selected_item.get(
+                    "processing_mode",
+                    "original"
+                ),
+                temporary_image=selected_item.get(
+                    "temporary_image",
+                    False
+                )
+            )
+        )
 
     return items, image_files
 
 
 def box_to_json(box, image_width, image_height):
+    """Handle box to json for this workflow.
+
+    فارسی: عملیات «box to json» را در این گردش‌کار انجام می‌دهد.
+    """
     x, y, w, h = box
 
     return {
@@ -297,6 +517,10 @@ def box_to_json(box, image_width, image_height):
 
 
 def create_summary(items):
+    """Create summary for this workflow.
+
+    فارسی: عملیات ساخت «summary» را در این گردش‌کار انجام می‌دهد.
+    """
     status_counts = {}
     group_counts = {}
     total_boxes = 0
@@ -323,13 +547,60 @@ def create_summary(items):
     }
 
 
-def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
+def merge_annotation_batches(items, existing_data):
+    """Merge annotation batches for this workflow.
+
+    فارسی: عملیات ادغام «annotation batches» را در این گردش‌کار انجام می‌دهد.
+    """
+    if not existing_data:
+        return items
+
+    merged_by_id = {
+        item.get("image_id"): item
+        for item in existing_data.get("items", [])
+        if item.get("image_id")
+    }
+
+    for item in items:
+        image_id = item.get("image_id")
+        if image_id:
+            merged_by_id[image_id] = item
+
+    return sorted(
+        merged_by_id.values(),
+        key=lambda item: (
+            normalize_path(item.get("source_path") or "").lower(),
+            normalize_path(item.get("relative_path") or "").lower(),
+        )
+    )
+
+
+def save_annotations(
+        items,
+        output_dir,
+        raw_folder,
+        sample_ratio,
+        seed,
+        append_existing=False
+):
+    """Persist annotations for this workflow.
+
+    فارسی: عملیات ذخیره «annotations» را در این گردش‌کار انجام می‌دهد.
+    """
     ensure_output_dir(output_dir)
 
-    summary = create_summary(items)
     json_path = os.path.join(output_dir, ANNOTATION_JSON)
     csv_path = os.path.join(output_dir, ANNOTATION_CSV)
     summary_path = os.path.join(output_dir, SUMMARY_JSON)
+    output_items = items
+
+    if append_existing:
+        output_items = merge_annotation_batches(
+            items,
+            load_annotation_file(json_path)
+        )
+
+    summary = create_summary(output_items)
 
     payload = {
         "version": "1.0",
@@ -346,7 +617,7 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
             )
         },
         "summary": summary,
-        "items": items
+        "items": output_items
     }
 
     with open(json_path, "w", encoding="utf-8") as file:
@@ -364,6 +635,9 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
             [
                 "image_id",
                 "relative_path",
+                "source_path",
+                "processing_mode",
+                "temporary_image",
                 "group_name",
                 "file_name",
                 "image_width",
@@ -382,7 +656,7 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
             ]
         )
 
-        for item in items:
+        for item in output_items:
             boxes = item.get("boxes", [])
 
             if not boxes:
@@ -390,6 +664,9 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
                     [
                         item.get("image_id"),
                         item.get("relative_path"),
+                        item.get("source_path", ""),
+                        item.get("processing_mode", "original"),
+                        int(bool(item.get("temporary_image", False))),
                         item.get("group_name"),
                         item.get("file_name"),
                         item.get("width"),
@@ -414,6 +691,9 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
                     [
                         item.get("image_id"),
                         item.get("relative_path"),
+                        item.get("source_path", ""),
+                        item.get("processing_mode", "original"),
+                        int(bool(item.get("temporary_image", False))),
                         item.get("group_name"),
                         item.get("file_name"),
                         item.get("width"),
@@ -444,6 +724,10 @@ def save_annotations(items, output_dir, raw_folder, sample_ratio, seed):
 
 
 class LightTextAnnotator:
+    """Manage the lightweight OpenCV annotation session and persistence.
+
+    فارسی: جلسهٔ سبک برچسب‌گذاری OpenCV و ذخیرهٔ وضعیت آن را مدیریت می‌کند.
+    """
     def __init__(
             self,
             items,
@@ -454,6 +738,10 @@ class LightTextAnnotator:
             display_max_width,
             display_max_height
     ):
+        """Initialize the instance and its workflow state.
+
+        فارسی: نمونه و وضعیت موردنیاز گردش‌کار را مقداردهی اولیه می‌کند.
+        """
         self.items = items
         self.raw_folder = raw_folder
         self.output_dir = output_dir
@@ -471,12 +759,20 @@ class LightTextAnnotator:
         self.window_name = "Phase-1 Light Text Region Annotator"
 
     def image_path(self, item):
+        """Return the source path for the current annotation item.
+
+        فارسی: مسیر منبع تصویر جاری را برمی‌گرداند.
+        """
         return os.path.join(
             self.raw_folder,
             item["relative_path"]
         )
 
     def draw(self):
+        """Handle draw for this workflow.
+
+        فارسی: عملیات «draw» را در این گردش‌کار انجام می‌دهد.
+        """
         canvas = self.display_image.copy()
 
         for box in self.current_item.get("boxes", []):
@@ -530,6 +826,10 @@ class LightTextAnnotator:
         cv2.imshow(self.window_name, canvas)
 
     def mouse_callback(self, event, x, y, flags, param):
+        """Handle mouse callback for this workflow.
+
+        فارسی: عملیات «mouse callback» را در این گردش‌کار انجام می‌دهد.
+        """
         del flags, param
 
         if event == cv2.EVENT_LBUTTONDOWN:
@@ -581,6 +881,10 @@ class LightTextAnnotator:
             self.draw()
 
     def load_current_image(self):
+        """Load current image for this workflow.
+
+        فارسی: عملیات بارگذاری «current image» را در این گردش‌کار انجام می‌دهد.
+        """
         self.current_item = self.items[self.current_index]
         image = read_image_unicode(
             self.image_path(self.current_item)
@@ -605,6 +909,10 @@ class LightTextAnnotator:
         return True
 
     def save(self):
+        """Handle save for this workflow.
+
+        فارسی: عملیات «save» را در این گردش‌کار انجام می‌دهد.
+        """
         save_annotations(
             self.items,
             self.output_dir,
@@ -614,6 +922,10 @@ class LightTextAnnotator:
         )
 
     def run(self):
+        """Handle run for this workflow.
+
+        فارسی: عملیات «run» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.items:
             print("No images selected for annotation.")
             return
@@ -682,6 +994,10 @@ def prepare_items(
         seed,
         selection_json=None
 ):
+    """Prepare items for this workflow.
+
+    فارسی: عملیات آماده‌سازی «items» را در این گردش‌کار انجام می‌دهد.
+    """
     if selection_json:
         items, image_files = build_items_from_selection(
             selection_json,
@@ -689,6 +1005,9 @@ def prepare_items(
         )
     else:
         image_files = get_all_images(raw_folder)
+        image_files, eligibility_summary = filter_phase1_text_label_images(
+            image_files
+        )
         selected_files = balanced_sample(
             image_files,
             sample_ratio,
@@ -699,6 +1018,12 @@ def prepare_items(
             build_item(path, raw_folder)
             for path in selected_files
         ]
+
+        print(
+            "Eligibility filter: "
+            f"{eligibility_summary['eligible_images']} eligible, "
+            f"{eligibility_summary['excluded_images']} excluded"
+        )
 
     existing_path = os.path.join(
         output_dir,
@@ -713,6 +1038,10 @@ def prepare_items(
 
 
 def parse_args():
+    """Parse and validate command-line arguments.
+
+    فارسی: آرگومان‌های خط فرمان را تجزیه و اعتبارسنجی می‌کند.
+    """
     parser = argparse.ArgumentParser(
         description="Phase-1 light text-region annotation tool"
     )
@@ -757,11 +1086,20 @@ def parse_args():
         action="store_true",
         help="Create/update annotation files without opening the GUI"
     )
+    parser.add_argument(
+        "--append-existing",
+        action="store_true",
+        help="Append/update this selection in existing annotation outputs"
+    )
 
     return parser.parse_args()
 
 
 def main():
+    """Run the command-line entry point for this program.
+
+    فارسی: نقطهٔ ورود خط فرمان این برنامه را اجرا می‌کند.
+    """
     args = parse_args()
 
     ensure_output_dir(args.output_dir)
@@ -791,7 +1129,8 @@ def main():
             args.output_dir,
             args.raw_folder,
             args.sample_ratio,
-            args.seed
+            args.seed,
+            append_existing=args.append_existing
         )
         print("Dry run complete.")
         print("JSON:", paths[0])

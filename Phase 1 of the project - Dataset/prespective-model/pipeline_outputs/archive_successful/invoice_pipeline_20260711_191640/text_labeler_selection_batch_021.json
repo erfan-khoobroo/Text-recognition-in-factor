@@ -1,0 +1,28 @@
+{
+    "version": "1.0",
+    "purpose": "rectified_invoice_text_box_labeling_selection",
+    "created_at": "2026-07-11T19:28:13",
+    "raw_folder": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260711_191640\\_temp_rectified_images",
+    "items": [
+        {
+            "relative_path": "00101_IMG_20260603_232928_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_20260603_232928.jpg"
+        },
+        {
+            "relative_path": "00102_IMG_20260603_233008_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_20260603_233008.jpg"
+        },
+        {
+            "relative_path": "00103_IMG_20260603_233238_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_20260603_233238.jpg"
+        },
+        {
+            "relative_path": "00104_IMG_20260603_233357_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_20260603_233357.jpg"
+        },
+        {
+            "relative_path": "00105_IMG_20260603_233744_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_20260603_233744.jpg"
+        }
+    ]
+}

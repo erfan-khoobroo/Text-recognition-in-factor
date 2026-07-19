@@ -1,3 +1,16 @@
+"""Convert invoice segmentation masks into stable document quadrilaterals.
+
+English:
+    This module isolates the largest invoice mask, derives an ordered four-corner
+    polygon, and supplies drawing helpers used by the segmentation and perspective
+    pipeline. It contains no file-management policy and never replaces source images.
+
+فارسی:
+    این ماژول بزرگ‌ترین ماسک فاکتور را جدا می‌کند، چهار گوشهٔ مرتب سند را
+    به دست می‌آورد و ابزار ترسیم موردنیاز خط لولهٔ بخش‌بندی و اصلاح پرسپکتیو
+    را فراهم می‌کند. این فایل تصویر اصلی را جایگزین یا حذف نمی‌کند.
+"""
+
 from __future__ import annotations
 
 import cv2
@@ -5,6 +18,10 @@ import numpy as np
 
 
 def _largest_contour(mask: np.ndarray):
+    """Handle largest contour for this workflow.
+
+    فارسی: عملیات «largest contour» را در این گردش‌کار انجام می‌دهد.
+    """
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         return None
@@ -62,6 +79,10 @@ def invoice_quad_from_mask(
 
 
 def draw_quad(image: np.ndarray, quad: np.ndarray | None) -> np.ndarray:
+    """Draw quad for this workflow.
+
+    فارسی: عملیات ترسیم «quad» را در این گردش‌کار انجام می‌دهد.
+    """
     preview = image.copy()
     if quad is None:
         return preview

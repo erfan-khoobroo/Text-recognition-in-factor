@@ -6,7 +6,10 @@
         "usable": "1 for usable/review_required, 0 only for rejected",
         "failure_reason": "Empty for processed images; set when reading or processing fails",
         "capture_angle_estimate": "Perspective distortion proxy, not a calibrated physical angle",
-        "analysis_resolution": "Resolution used for analysis after safe downscaling"
+        "analysis_resolution": "Resolution used for analysis after safe downscaling",
+        "perspective_label_available": "1 when the image has a polygon in prespective-model/dataset/labels.csv",
+        "text_label_eligible": "1 when allowed into the Phase-1 light text-region labeling sample",
+        "text_label_exclusion_reason": "rejected_quality and/or mobile_without_perspective_label"
     },
     "quality_status_descriptions": {
         "usable": "Clean enough for Phase-1 analysis without manual review.",
@@ -107,5 +110,59 @@
         "min": 65.93,
         "mean": 162.94,
         "max": 294.74
+    },
+    "metadata_updated_at": "2026-07-11T14:15:57",
+    "phase1_text_label_eligibility": {
+        "policy": "Exclude rejected images. For images under raw-picture/Mobile, also require a perspective polygon in prespective-model/dataset/labels.csv.",
+        "eligible_images": 1027,
+        "excluded_images": 690,
+        "rejected_quality": 25,
+        "mobile_without_perspective_label": 682,
+        "excluded_by_both_rules": 17,
+        "exclusion_reason_distribution": {
+            "none": 1027,
+            "mobile_without_perspective_label": 665,
+            "rejected_quality|mobile_without_perspective_label": 17,
+            "rejected_quality": 8
+        },
+        "sample_ratio": 0.2,
+        "sample_seed": 42,
+        "sample_target_images": 205
+    },
+    "perspective_segmentation_model": {
+        "labels_csv": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\dataset\\labels.csv",
+        "labeled_images": 683,
+        "current_split": {
+            "train": 546,
+            "val": 137
+        },
+        "latest_model_path": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\runs\\invoice_segmentation_20260709_141701\\weights\\best.pt",
+        "latest_run": "invoice_segmentation_20260709_141701",
+        "latest_metrics": {
+            "epoch": 50.0,
+            "metrics/precision(B)": 0.98526,
+            "metrics/recall(B)": 0.97604,
+            "metrics/mAP50(B)": 0.97012,
+            "metrics/mAP50-95(B)": 0.76404,
+            "metrics/precision(M)": 0.98526,
+            "metrics/recall(M)": 0.97604,
+            "metrics/mAP50(M)": 0.97012,
+            "metrics/mAP50-95(M)": 0.7501
+        }
+    },
+    "light_text_annotation": {
+        "total_selected_images": 205,
+        "annotated_images": 0,
+        "total_boxes": 0,
+        "selected_group_distribution": {
+            "Mobile/Handwritten": 69,
+            "Mobile/Typed": 66,
+            "scan/Handwritten": 28,
+            "scan/Typed": 42
+        },
+        "status_distribution": {
+            "unlabeled": 205
+        },
+        "mean_boxes_per_annotated_image": 0
     }
 }

@@ -6,12 +6,22 @@ Tkinter GUI for Phase-1 light text-region annotation.
 This module is a graphical front-end for light_text_annotator.py. It keeps
 the same JSON/CSV output format and uses a background worker for image loading
 so the UI stays responsive while browsing large invoice scans.
+
+فارسی:
+    این ماژول رابط گرافیکی ابزار برچسب‌گذاری سبک فاز یک است. خواندن تصویر در
+    نخ پس‌زمینه انجام می‌شود تا رابط هنگام مرور فاکتورهای بزرگ پاسخ‌گو بماند.
+    CSV/JSON منبع وضعیت برچسب‌ها هستند و درخواست بازبینی پرسپکتیو فقط با اقدام
+    صریح کاربر برای تصویر جاری ثبت می‌شود؛ هیچ پنجرهٔ خودکاری برای همهٔ تصاویر
+    Mobile باز نمی‌شود و تصاویر Scan بدون فایل موقت استفاده می‌شوند.
 """
 
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+import json
 import os
+from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -41,6 +51,10 @@ IDE_LABELING_OUTPUT_DIR = "annotations_labeling"
 
 
 class TextRegionAnnotationGUI:
+    """Provide the responsive Tkinter interface for text-region annotation.
+
+    فارسی: رابط پاسخ‌گوی Tkinter برای برچسب‌گذاری ناحیه‌های متن را فراهم می‌کند.
+    """
     def __init__(
             self,
             root,
@@ -51,8 +65,14 @@ class TextRegionAnnotationGUI:
             seed,
             display_max_width,
             display_max_height,
-            initial_zoom
+            initial_zoom,
+            append_existing=False,
+            perspective_review_request=None
     ):
+        """Initialize the instance and its workflow state.
+
+        فارسی: نمونه و وضعیت موردنیاز گردش‌کار را مقداردهی اولیه می‌کند.
+        """
         self.root = root
         self.items = items
         self.raw_folder = raw_folder
@@ -62,6 +82,8 @@ class TextRegionAnnotationGUI:
         self.display_max_width = display_max_width
         self.display_max_height = display_max_height
         self.fit_to_window = initial_zoom == "fit"
+        self.append_existing = append_existing
+        self.perspective_review_request = perspective_review_request
 
         self.executor = ThreadPoolExecutor(max_workers=2)
         self.current_index = 0
@@ -87,6 +109,10 @@ class TextRegionAnnotationGUI:
             self.set_status("No images selected for annotation.")
 
     def create_widgets(self):
+        """Create widgets for this workflow.
+
+        فارسی: عملیات ساخت «widgets» را در این گردش‌کار انجام می‌دهد.
+        """
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
 
@@ -173,6 +199,7 @@ class TextRegionAnnotationGUI:
             ("Undo", self.undo_box),
             ("Clear", self.clear_boxes),
             ("Delete Labels", self.delete_saved_labels),
+            ("Review Perspective", self.request_perspective_review),
             ("Skip", self.skip_image),
             ("Reject", self.reject_image),
             ("Fit", self.fit_image),
@@ -219,13 +246,17 @@ class TextRegionAnnotationGUI:
                 "Shortcuts: drag=box, Ctrl+S=save, Right/Left=next/prev, "
                 "Ctrl+MouseWheel=zoom, Ctrl+0=100%, Ctrl+F=fit, "
                 "U=undo, C=clear, Ctrl+Delete=delete saved labels, "
-                "K=skip, R=reject, Esc=save and exit"
+                "P=review perspective, K=skip, R=reject, Esc=save and exit"
             ),
             wraplength=320
         )
         self.help_label.grid(row=10, column=0, sticky="ew", pady=(10, 0))
 
     def bind_shortcuts(self):
+        """Handle bind shortcuts for this workflow.
+
+        فارسی: عملیات «bind shortcuts» را در این گردش‌کار انجام می‌دهد.
+        """
         self.root.bind("<Control-s>", lambda event: self.save())
         self.root.bind("<Right>", lambda event: self.next_image())
         self.root.bind("<Left>", lambda event: self.previous_image())
@@ -234,6 +265,8 @@ class TextRegionAnnotationGUI:
         self.root.bind("c", lambda event: self.clear_boxes())
         self.root.bind("C", lambda event: self.clear_boxes())
         self.root.bind("<Control-Delete>", lambda event: self.delete_saved_labels())
+        self.root.bind("p", lambda event: self.request_perspective_review())
+        self.root.bind("P", lambda event: self.request_perspective_review())
         self.root.bind("k", lambda event: self.skip_image())
         self.root.bind("K", lambda event: self.skip_image())
         self.root.bind("r", lambda event: self.reject_image())
@@ -247,15 +280,30 @@ class TextRegionAnnotationGUI:
         self.root.bind("<Escape>", lambda event: self.on_close())
 
     def image_path(self, item):
+        """Return the source path for the current annotation item.
+
+        فارسی: مسیر منبع تصویر جاری را برمی‌گرداند.
+        """
+        explicit_path = item.get("image_path")
+        if explicit_path:
+            return explicit_path
         return os.path.join(
             self.raw_folder,
             item["relative_path"]
         )
 
     def set_status(self, text):
+        """Set status for this workflow.
+
+        فارسی: عملیات تنظیم «status» را در این گردش‌کار انجام می‌دهد.
+        """
         self.status_label.config(text=text)
 
     def update_summary(self):
+        """Update summary for this workflow.
+
+        فارسی: عملیات به‌روزرسانی «summary» را در این گردش‌کار انجام می‌دهد.
+        """
         status_counts = {}
         total_boxes = 0
 
@@ -275,6 +323,10 @@ class TextRegionAnnotationGUI:
         )
 
     def load_image_async(self, index):
+        """Load image async for this workflow.
+
+        فارسی: عملیات بارگذاری «image async» را در این گردش‌کار انجام می‌دهد.
+        """
         if index < 0 or index >= len(self.items):
             return
 
@@ -295,6 +347,10 @@ class TextRegionAnnotationGUI:
         self.root.after(50, self.check_image_load)
 
     def check_image_load(self):
+        """Handle check image load for this workflow.
+
+        فارسی: عملیات «check image load» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.image_load_future is None:
             return
 
@@ -324,12 +380,20 @@ class TextRegionAnnotationGUI:
         self.update_info_panel()
 
     def on_canvas_resize(self, event):
+        """Handle the event for canvas resize for this workflow.
+
+        فارسی: عملیات مدیریت رویداد «canvas resize» را در این گردش‌کار انجام می‌دهد.
+        """
         del event
 
         if self.current_image is not None and self.fit_to_window:
             self.render_image()
 
     def get_canvas_fit_size(self):
+        """Return canvas fit size for this workflow.
+
+        فارسی: عملیات دریافت «canvas fit size» را در این گردش‌کار انجام می‌دهد.
+        """
         canvas_width = max(
             100,
             min(self.canvas.winfo_width(), self.display_max_width)
@@ -342,6 +406,10 @@ class TextRegionAnnotationGUI:
         return canvas_width, canvas_height
 
     def calculate_fit_scale(self):
+        """Calculate fit scale for this workflow.
+
+        فارسی: عملیات محاسبه «fit scale» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return 1.0
 
@@ -355,6 +423,10 @@ class TextRegionAnnotationGUI:
         )
 
     def render_image(self):
+        """Render image for this workflow.
+
+        فارسی: عملیات رندر «image» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return
 
@@ -404,6 +476,10 @@ class TextRegionAnnotationGUI:
         self.update_info_panel()
 
     def actual_size(self):
+        """Handle actual size for this workflow.
+
+        فارسی: عملیات «actual size» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return
 
@@ -412,6 +488,10 @@ class TextRegionAnnotationGUI:
         self.render_image()
 
     def fit_image(self):
+        """Handle fit image for this workflow.
+
+        فارسی: عملیات «fit image» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return
 
@@ -420,6 +500,10 @@ class TextRegionAnnotationGUI:
         self.render_image()
 
     def zoom_by(self, factor):
+        """Handle zoom by for this workflow.
+
+        فارسی: عملیات «zoom by» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return
 
@@ -441,6 +525,10 @@ class TextRegionAnnotationGUI:
         )
 
     def center_canvas_on_original_point(self, original_x, original_y):
+        """Handle center canvas on original point for this workflow.
+
+        فارسی: عملیات «center canvas on original point» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return
 
@@ -461,6 +549,10 @@ class TextRegionAnnotationGUI:
         self.canvas.yview_moveto(min(1.0, max(0.0, y_fraction)))
 
     def on_mouse_wheel(self, event):
+        """Handle the event for mouse wheel for this workflow.
+
+        فارسی: عملیات مدیریت رویداد «mouse wheel» را در این گردش‌کار انجام می‌دهد.
+        """
         if event.state & 0x0004:
             if event.delta > 0:
                 self.zoom_by(1.25)
@@ -473,6 +565,10 @@ class TextRegionAnnotationGUI:
         return "break"
 
     def draw_boxes(self):
+        """Draw boxes for this workflow.
+
+        فارسی: عملیات ترسیم «boxes» را در این گردش‌کار انجام می‌دهد.
+        """
         self.box_canvas_ids = []
 
         if not self.current_item:
@@ -506,6 +602,10 @@ class TextRegionAnnotationGUI:
         self.refresh_box_list()
 
     def refresh_box_list(self):
+        """Refresh box list for this workflow.
+
+        فارسی: عملیات نوسازی «box list» را در این گردش‌کار انجام می‌دهد.
+        """
         self.box_list.delete(0, tk.END)
 
         if not self.current_item:
@@ -521,6 +621,10 @@ class TextRegionAnnotationGUI:
             )
 
     def update_info_panel(self):
+        """Update info panel for this workflow.
+
+        فارسی: عملیات به‌روزرسانی «info panel» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.current_item:
             return
 
@@ -542,6 +646,10 @@ class TextRegionAnnotationGUI:
         self.update_summary()
 
     def canvas_to_original_box(self, x0, y0, x1, y1):
+        """Handle canvas to original box for this workflow.
+
+        فارسی: عملیات «canvas to original box» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_item is None:
             return None
 
@@ -569,6 +677,10 @@ class TextRegionAnnotationGUI:
         return x, y, w, h
 
     def on_mouse_down(self, event):
+        """Handle the event for mouse down for this workflow.
+
+        فارسی: عملیات مدیریت رویداد «mouse down» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_image is None:
             return
 
@@ -582,6 +694,10 @@ class TextRegionAnnotationGUI:
             self.preview_rect = None
 
     def on_mouse_drag(self, event):
+        """Handle the event for mouse drag for this workflow.
+
+        فارسی: عملیات مدیریت رویداد «mouse drag» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.drag_start is None:
             return
 
@@ -603,6 +719,10 @@ class TextRegionAnnotationGUI:
         )
 
     def on_mouse_up(self, event):
+        """Handle the event for mouse up for this workflow.
+
+        فارسی: عملیات مدیریت رویداد «mouse up» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.drag_start is None:
             return
 
@@ -636,24 +756,41 @@ class TextRegionAnnotationGUI:
         self.update_info_panel()
 
     def save(self):
+        """Handle save for this workflow.
+
+        فارسی: عملیات «save» را در این گردش‌کار انجام می‌دهد.
+        """
         save_annotations(
             self.items,
             self.output_dir,
             self.raw_folder,
             self.sample_ratio,
-            self.seed
+            self.seed,
+            append_existing=self.append_existing
         )
         self.update_summary()
 
     def next_image(self):
+        """Handle next image for this workflow.
+
+        فارسی: عملیات «next image» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_index + 1 < len(self.items):
             self.load_image_async(self.current_index + 1)
 
     def previous_image(self):
+        """Handle previous image for this workflow.
+
+        فارسی: عملیات «previous image» را در این گردش‌کار انجام می‌دهد.
+        """
         if self.current_index - 1 >= 0:
             self.load_image_async(self.current_index - 1)
 
     def undo_box(self):
+        """Handle undo box for this workflow.
+
+        فارسی: عملیات «undo box» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.current_item:
             return
 
@@ -669,6 +806,10 @@ class TextRegionAnnotationGUI:
         self.update_info_panel()
 
     def clear_boxes(self):
+        """Clear boxes for this workflow.
+
+        فارسی: عملیات پاک‌کردن «boxes» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.current_item:
             return
 
@@ -678,6 +819,10 @@ class TextRegionAnnotationGUI:
         self.update_info_panel()
 
     def delete_saved_labels(self):
+        """Delete the selected record for saved labels for this workflow.
+
+        فارسی: عملیات حذف رکورد انتخاب‌شده «saved labels» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.current_item:
             return
 
@@ -705,7 +850,78 @@ class TextRegionAnnotationGUI:
         self.update_info_panel()
         self.set_status("Saved labels deleted from JSON/CSV.")
 
+    def request_perspective_review(self):
+        """Record an explicit perspective-review request for the current image.
+
+        فارسی: درخواست صریح بازبینی پرسپکتیو را فقط برای تصویر جاری ثبت می‌کند.
+        """
+        if not self.current_item:
+            return
+        if not self.perspective_review_request:
+            messagebox.showinfo(
+                "Perspective review unavailable",
+                "This labeling session was not started by the perspective pipeline.",
+                parent=self.root,
+            )
+            return
+
+        processing_mode = self.current_item.get("processing_mode", "")
+        if processing_mode == "scanner_direct":
+            messagebox.showinfo(
+                "Scanner image",
+                "Scanner images are sent directly to text labeling without perspective correction.",
+                parent=self.root,
+            )
+            return
+
+        source_path = self.current_item.get("source_path")
+        if not source_path:
+            messagebox.showerror(
+                "Source path missing",
+                "The original image path is not available for perspective review.",
+                parent=self.root,
+            )
+            return
+
+        boxes = self.current_item.get("boxes", [])
+        if boxes:
+            confirmed = messagebox.askyesno(
+                "Clear current text boxes",
+                (
+                    "Perspective review can change image coordinates.\n\n"
+                    "Clear the text boxes saved for this image and continue?\n"
+                    "Labels of other images will not be changed."
+                ),
+                parent=self.root,
+            )
+            if not confirmed:
+                return
+
+        self.current_item["boxes"] = []
+        self.current_item["status"] = "unlabeled"
+        self.current_item["notes"] = "perspective_review_requested"
+        self.save()
+
+        request_path = Path(self.perspective_review_request)
+        request_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "requested_at": datetime.now().isoformat(timespec="seconds"),
+            "source_path": source_path,
+            "image_id": self.current_item.get("image_id"),
+            "relative_path": self.current_item.get("relative_path"),
+        }
+        request_path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=4),
+            encoding="utf-8",
+        )
+        self.executor.shutdown(wait=False, cancel_futures=True)
+        self.root.destroy()
+
     def skip_image(self):
+        """Handle skip image for this workflow.
+
+        فارسی: عملیات «skip image» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.current_item:
             return
 
@@ -714,6 +930,10 @@ class TextRegionAnnotationGUI:
         self.next_image()
 
     def reject_image(self):
+        """Handle reject image for this workflow.
+
+        فارسی: عملیات «reject image» را در این گردش‌کار انجام می‌دهد.
+        """
         if not self.current_item:
             return
 
@@ -722,6 +942,10 @@ class TextRegionAnnotationGUI:
         self.next_image()
 
     def on_close(self):
+        """Handle the event for close for this workflow.
+
+        فارسی: عملیات مدیریت رویداد «close» را در این گردش‌کار انجام می‌دهد.
+        """
         self.save()
         self.executor.shutdown(wait=False, cancel_futures=True)
         self.root.destroy()
@@ -751,6 +975,10 @@ def apply_ide_friendly_defaults(args):
 
 
 def parse_args():
+    """Parse and validate command-line arguments.
+
+    فارسی: آرگومان‌های خط فرمان را تجزیه و اعتبارسنجی می‌کند.
+    """
     parser = argparse.ArgumentParser(
         description="Tkinter GUI for Phase-1 light text-region annotation"
     )
@@ -791,11 +1019,25 @@ def parse_args():
         action="store_true",
         help="Prepare annotation files without opening the GUI"
     )
+    parser.add_argument(
+        "--append-existing",
+        action="store_true",
+        help="Append/update the current batch in existing annotation outputs"
+    )
+    parser.add_argument(
+        "--perspective-review-request",
+        default=None,
+        help="Path used to request perspective review for the current image"
+    )
 
     return parser.parse_args()
 
 
 def main():
+    """Run the command-line entry point for this program.
+
+    فارسی: نقطهٔ ورود خط فرمان این برنامه را اجرا می‌کند.
+    """
     os.chdir(BASE_DIR)
     args = apply_ide_friendly_defaults(parse_args())
 
@@ -829,7 +1071,8 @@ def main():
             args.output_dir,
             args.raw_folder,
             args.sample_ratio,
-            args.seed
+            args.seed,
+            append_existing=args.append_existing
         )
         print("Dry run complete.")
         print("JSON:", paths[0])
@@ -848,7 +1091,9 @@ def main():
         args.seed,
         args.display_max_width,
         args.display_max_height,
-        args.initial_zoom
+        args.initial_zoom,
+        args.append_existing,
+        args.perspective_review_request
     )
     root.mainloop()
 
