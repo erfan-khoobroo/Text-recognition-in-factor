@@ -1,0 +1,189 @@
+{
+  "created_at": "2026-07-25T14:52:02",
+  "purpose": "restore_original_manual_perspective_coordinate_system",
+  "source_run": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_124232\\text_box_annotations",
+  "active_run_updated": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260725_135650\\text_box_annotations",
+  "target_image_ids": [
+    "77ce525ead220819",
+    "e590a1b31e3809a7",
+    "40e28b4e2d0fdc6a"
+  ],
+  "target_records_after": {
+    "77ce525ead220819": {
+      "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00003_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۴۳_manual_rectified.png",
+      "processing_mode": "manual_perspective",
+      "perspective_label": "Manual perspective",
+      "perspective_quad": [
+        [
+          45.14522933959961,
+          491.28631591796875
+        ],
+        [
+          1218.921142578125,
+          300.0829772949219
+        ],
+        [
+          1277.3443603515625,
+          1861.5767822265625
+        ],
+        [
+          114.19087219238281,
+          1744.7303466796875
+        ]
+      ],
+      "manual_perspective_points": [
+        [
+          45.14522933959961,
+          491.28631591796875
+        ],
+        [
+          1218.921142578125,
+          300.0829772949219
+        ],
+        [
+          1277.3443603515625,
+          1861.5767822265625
+        ],
+        [
+          114.19087219238281,
+          1744.7303466796875
+        ]
+      ],
+      "perspective_review_decision": "manual_corners",
+      "temporary_image": true,
+      "width": 1189,
+      "height": 1563
+    },
+    "e590a1b31e3809a7": {
+      "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00005_IMG_۲۰۲۶۰۶۰۹_۱۲۱۹۴۷_manual_rectified.png",
+      "processing_mode": "manual_perspective",
+      "perspective_label": "Manual perspective",
+      "perspective_quad": [
+        [
+          305.2160949707031,
+          412.0417175292969
+        ],
+        [
+          1579.4932861328125,
+          53.41281509399414
+        ],
+        [
+          1632.9061279296875,
+          2174.664794921875
+        ],
+        [
+          358.62890625,
+          2022.056640625
+        ]
+      ],
+      "manual_perspective_points": [
+        [
+          305.2160949707031,
+          412.0417175292969
+        ],
+        [
+          1579.4932861328125,
+          53.41281509399414
+        ],
+        [
+          1632.9061279296875,
+          2174.664794921875
+        ],
+        [
+          358.62890625,
+          2022.056640625
+        ]
+      ],
+      "perspective_review_decision": "manual_corners",
+      "temporary_image": true,
+      "width": 1324,
+      "height": 2122
+    },
+    "40e28b4e2d0fdc6a": {
+      "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00008_IMG_۲۰۲۶۰۶۰۹_۱۲۲۵۵۸_manual_rectified.png",
+      "processing_mode": "manual_perspective",
+      "perspective_label": "Manual perspective",
+      "perspective_quad": [
+        [
+          179.314453125,
+          270.8792724609375
+        ],
+        [
+          1613.830078125,
+          454.0089416503906
+        ],
+        [
+          1705.3948974609375,
+          2231.892578125
+        ],
+        [
+          209.8360595703125,
+          2537.10888671875
+        ]
+      ],
+      "manual_perspective_points": [
+        [
+          179.314453125,
+          270.8792724609375
+        ],
+        [
+          1613.830078125,
+          454.0089416503906
+        ],
+        [
+          1705.3948974609375,
+          2231.892578125
+        ],
+        [
+          209.8360595703125,
+          2537.10888671875
+        ]
+      ],
+      "perspective_review_decision": "manual_corners",
+      "temporary_image": true,
+      "width": 1526,
+      "height": 2266
+    }
+  },
+  "before_validation": {
+    "items": 205,
+    "total_boxes": 10407,
+    "duplicate_ids": 0,
+    "normalized_mismatches": 128,
+    "out_of_bounds_boxes": 5,
+    "mismatch_image_ids": [
+      "40e28b4e2d0fdc6a",
+      "77ce525ead220819",
+      "e590a1b31e3809a7"
+    ],
+    "out_of_bounds_image_ids": [
+      "40e28b4e2d0fdc6a",
+      "e590a1b31e3809a7"
+    ]
+  },
+  "after_validation": {
+    "items": 205,
+    "total_boxes": 10407,
+    "duplicate_ids": 0,
+    "normalized_mismatches": 0,
+    "out_of_bounds_boxes": 0,
+    "mismatch_image_ids": [],
+    "out_of_bounds_image_ids": []
+  },
+  "pre_hashes": {
+    "stable/light_text_regions.json": "d14423ab08280c58c2d94811ba46c494f4bd16f763e616320273cae868e41115",
+    "stable/light_text_regions.csv": "2a8b6e40b9279465fb720d70f1d573bab9987b95569ff798e3115770a0e8cc5b",
+    "stable/light_text_regions_summary.json": "8bafc320633596038a95370a0914bceb9fac6ca052e7990f675e3027b55660c0",
+    "active_run/light_text_regions.json": "d14423ab08280c58c2d94811ba46c494f4bd16f763e616320273cae868e41115",
+    "active_run/light_text_regions.csv": "2a8b6e40b9279465fb720d70f1d573bab9987b95569ff798e3115770a0e8cc5b",
+    "active_run/light_text_regions_summary.json": "8bafc320633596038a95370a0914bceb9fac6ca052e7990f675e3027b55660c0"
+  },
+  "post_hashes": {
+    "stable/light_text_regions.json": "f04feb8f13f80182c220f9ec689292f5adeca7cc2114fc84b4cab57018effaa8",
+    "stable/light_text_regions.csv": "f34efd550ffbd67a8fa96d84376e6d2e0a69e0d76632cd378d2bc031972fbdea",
+    "stable/light_text_regions_summary.json": "f06707d3ee3731716bcbb9a1431834e6419030faef53a4c267b8b5193fbb7379",
+    "active_run/light_text_regions.json": "f04feb8f13f80182c220f9ec689292f5adeca7cc2114fc84b4cab57018effaa8",
+    "active_run/light_text_regions.csv": "f34efd550ffbd67a8fa96d84376e6d2e0a69e0d76632cd378d2bc031972fbdea",
+    "active_run/light_text_regions_summary.json": "f06707d3ee3731716bcbb9a1431834e6419030faef53a4c267b8b5193fbb7379"
+  }
+}

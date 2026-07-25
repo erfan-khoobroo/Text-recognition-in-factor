@@ -1,6 +1,18 @@
 {
     "version": "1.0",
     "purpose": "phase1_perspective_failed_unusable_images",
-    "updated_at": null,
-    "items": []
+    "updated_at": "2026-07-22T12:11:09",
+    "items": [
+        {
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۸۰۷۵۷.jpg",
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۸۰۷۵۷.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۸۰۷۵۷.jpg",
+            "group_name": "Mobile/Typed",
+            "status": "perspective_failed_skipped",
+            "reason": "perspective_failed_user_skipped",
+            "last_marked_at": "2026-07-22T12:11:09",
+            "last_run_dir": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_113229",
+            "first_marked_at": "2026-07-22T12:11:09"
+        }
+    ]
 }

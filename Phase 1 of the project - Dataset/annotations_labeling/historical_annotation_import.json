@@ -1,0 +1,25 @@
+{
+    "version": "1.0",
+    "sources": {
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\archive_successful\\invoice_pipeline_20260701_191832\\text_box_annotations\\light_text_regions.json": "1782921070834144600:1380",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\archive_successful\\invoice_pipeline_20260701_195817\\text_box_annotations\\light_text_regions.json": "1782925031682745200:301858",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\archive_successful\\invoice_pipeline_20260711_191640\\text_box_annotations\\light_text_regions.json": "1783786439189151800:85494",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\archive_successful\\invoice_pipeline_20260711_200916\\text_box_annotations\\light_text_regions.json": "1783788359221566400:40296",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\archive_successful\\invoice_pipeline_20260712_005730\\text_box_annotations\\light_text_regions.json": "1783805412262719800:5600",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260721_201731\\text_box_annotations\\light_text_regions.json": "1784652964347395200:22301",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_015946\\text_box_annotations\\light_text_regions.json": "1784673136576878400:19708",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_020235\\text_box_annotations\\light_text_regions.json": "1784673236020354600:18477",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_031128\\text_box_annotations\\light_text_regions.json": "1784677527319131300:126081",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_031546\\text_box_annotations\\light_text_regions.json": "1784677619011056400:128068",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_031720\\text_box_annotations\\light_text_regions.json": "1784677670840166600:126080",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_112912\\text_box_annotations\\light_text_regions.json": "1784707179963113000:133673",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_113009\\text_box_annotations\\light_text_regions.json": "1784707330471095600:141819",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_113229\\text_box_annotations\\light_text_regions.json": "1784708120741594500:238363",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_121128\\text_box_annotations\\light_text_regions.json": "1784710648472715400:322993",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_122757\\text_box_annotations\\light_text_regions.json": "1784710710134285800:359828",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_124232\\text_box_annotations\\light_text_regions.json": "1784926565718572400:4324766",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260725_002820\\text_box_annotations\\light_text_regions.json": "1784926743204602600:4323009",
+        "d:\\py_projects\\text-recognition-in-factor\\phase 1 of the project - dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260725_135045\\text_box_annotations\\light_text_regions.json": "1784974911319903400:4323615"
+    },
+    "updated_at": "2026-07-25T13:56:51"
+}

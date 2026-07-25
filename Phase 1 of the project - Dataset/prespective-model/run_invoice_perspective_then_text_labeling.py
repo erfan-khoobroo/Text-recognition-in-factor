@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from functools import lru_cache
 import json
 import math
 import re
@@ -47,12 +48,16 @@ PHASE_DIR = ROOT.parent
 TEXT_LABELER_SCRIPT = PHASE_DIR / "light_text_annotator_gui.py"
 
 OUTPUT_ROOT = ROOT / "pipeline_outputs"
+PERSISTENT_LABELER_OUTPUT_DIR = PHASE_DIR / "annotations_labeling"
 PERSPECTIVE_FAILED_REGISTRY = ROOT / "perspective_failed_images.json"
 SELECTION_RECALCULATION_XLSX = ROOT / "phase1_text_labeling_recalculation.xlsx"
+PERSPECTIVE_DATASET_LABELS_CSV = ROOT / "dataset" / "labels.csv"
 TEMP_RECTIFIED_DIR_NAME = "_temp_rectified_images"
 KEEP_TEMP_RECTIFIED_IMAGES = False
 SAVE_DEBUG_IMAGES = False
-TEXT_LABEL_BATCH_SIZE = 5
+TEXT_LABEL_BATCH_SIZE = 10
+HISTORICAL_LABEL_IMPORT_STATE = "historical_annotation_import.json"
+LAST_SAVED_TEMPLATE_JSON = "last_saved_box_template.json"
 PHASE1_SAMPLE_RATIO = 0.20
 PHASE1_SAMPLE_SEED = 42
 
@@ -98,11 +103,17 @@ from invoice_mask_postprocess import (  # noqa: E402
     invoice_quad_from_mask,
 )
 from light_text_annotator import (  # noqa: E402
+    ANNOTATION_CSV,
     ANNOTATION_JSON,
+    PERSPECTIVE_LABEL_MANUAL,
+    SAMPLING_STRATEGY,
+    SUMMARY_JSON,
     balanced_sample,
     filter_phase1_text_label_images,
     get_group_name,
     load_annotation_file,
+    normalize_manual_perspective_points,
+    perspective_label_from_processing_mode,
     save_annotations,
 )
 
@@ -303,6 +314,56 @@ def canonical_path_key(path: str | Path) -> str:
     فارسی: برای مقایسهٔ پایدار مسیرها کلید نرمال‌شده می‌سازد.
     """
     return str(Path(path).expanduser().resolve()).casefold()
+
+
+def parse_dataset_normalized_quad(points_text: str) -> list[list[float]]:
+    """Parse exactly four normalized dataset corner points.
+
+    فارسی: چهار نقطهٔ نرمال‌شدهٔ لیبل انسانی دیتاست را می‌خواند و دادهٔ ناقص
+    یا خارج از بازهٔ صفر تا یک را رد می‌کند.
+    """
+    points: list[list[float]] = []
+    for pair in (points_text or "").split(";"):
+        pair = pair.strip()
+        if not pair:
+            continue
+        parts = [value.strip() for value in pair.split(",")]
+        if len(parts) != 2:
+            return []
+        try:
+            x_value, y_value = (float(parts[0]), float(parts[1]))
+        except ValueError:
+            return []
+        if not (0.0 <= x_value <= 1.0 and 0.0 <= y_value <= 1.0):
+            return []
+        points.append([x_value, y_value])
+    return points if len(points) == 4 else []
+
+
+@lru_cache(maxsize=4)
+def load_dataset_manual_quads(
+    labels_csv: Path = PERSPECTIVE_DATASET_LABELS_CSV,
+) -> dict[str, list[list[float]]]:
+    """Load human four-corner labels keyed by the original image path.
+
+    These normalized points are ground truth from ``dataset/labels.csv`` and
+    take precedence over model inference when preparing a Mobile image for
+    text-box labeling.
+
+    فارسی: چهار نقطهٔ مرجع انسانی را با کلید مسیر تصویر اصلی بارگذاری می‌کند.
+    برای نمایش تصویر Mobile در ابزار کادر متن، این نقاط بر پیش‌بینی مدل مقدم‌اند.
+    """
+    quads: dict[str, list[list[float]]] = {}
+    labels_path = Path(labels_csv)
+    if not labels_path.exists():
+        return quads
+    with labels_path.open("r", encoding="utf-8-sig", newline="") as file:
+        for row in csv.DictReader(file):
+            image_path = (row.get("image_path") or "").strip()
+            quad = parse_dataset_normalized_quad(row.get("points") or "")
+            if image_path and quad:
+                quads[canonical_path_key(image_path)] = quad
+    return quads
 
 
 def unique_paths(paths: list[Path]) -> list[Path]:
@@ -1037,16 +1098,21 @@ def safe_stem(path: Path, index: int) -> str:
 
 
 def create_run_dirs() -> dict[str, Path]:
-    """Create run dirs for this workflow.
+    """Create run-local artifacts plus the persistent annotation directory.
 
-    فارسی: عملیات ساخت «run dirs» را در این گردش‌کار انجام می‌دهد.
+    The labeler writes to one stable directory across pipeline restarts. A
+    run-local snapshot is still retained for provenance and auditing.
+
+    فارسی: خروجی اصلی لیبل‌ها بین اجراها پایدار است و یک نسخهٔ مخصوص همان اجرا
+    نیز برای منشأ و ممیزی در پوشهٔ run نگهداری می‌شود.
     """
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     run_dir = OUTPUT_ROOT / f"invoice_pipeline_{timestamp}"
     dirs = {
         "run": run_dir,
         "rectified": run_dir / TEMP_RECTIFIED_DIR_NAME,
-        "labeler_output": run_dir / "text_box_annotations",
+        "labeler_output": PERSISTENT_LABELER_OUTPUT_DIR,
+        "labeler_snapshot": run_dir / "text_box_annotations",
     }
     if SAVE_DEBUG_IMAGES:
         dirs["debug_masks"] = run_dir / "debug_masks"
@@ -1055,6 +1121,116 @@ def create_run_dirs() -> dict[str, Path]:
     for directory in dirs.values():
         directory.mkdir(parents=True, exist_ok=True)
     return dirs
+
+
+def save_json_atomic(path: Path, payload: dict) -> None:
+    """Write a UTF-8 JSON document by atomic same-directory replacement.
+
+    فارسی: سند JSON را ابتدا کامل در فایل موقت می‌نویسد و سپس اتمی جایگزین می‌کند.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = path.with_suffix(path.suffix + ".tmp")
+    temporary_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=4),
+        encoding="utf-8",
+    )
+    temporary_path.replace(path)
+
+
+def recover_historical_text_annotations(output_dir: Path) -> int:
+    """Recover labeled items from older run-local outputs exactly once.
+
+    Previous pipeline versions stored each batch under a timestamped run. This
+    migration collects only genuinely annotated items into the stable output
+    directory. A fingerprint registry prevents a deliberately deleted label
+    from being imported again on every restart.
+
+    فارسی: نسخه‌های قبلی لیبل هر اجرا را جدا نگه می‌داشتند. این تابع فقط
+    آیتم‌های واقعاً لیبل‌خورده را یک‌بار به خروجی پایدار منتقل می‌کند و با ثبت
+    اثرانگشت فایل‌ها مانع بازگشت دوبارهٔ لیبلی می‌شود که بعداً حذف شده است.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    state_path = output_dir / HISTORICAL_LABEL_IMPORT_STATE
+    state = load_annotation_file(state_path) or {"version": "1.0", "sources": {}}
+    imported_sources = state.setdefault("sources", {})
+    persistent_path = output_dir / ANNOTATION_JSON
+    existing_data = load_annotation_file(persistent_path) or {}
+    merged_items = list(existing_data.get("items", []))
+    merged_by_id = {
+        item.get("image_id"): item
+        for item in merged_items
+        if item.get("image_id")
+    }
+    recovered_count = 0
+    state_changed = False
+
+    historical_paths = sorted(
+        OUTPUT_ROOT.rglob(f"text_box_annotations/{ANNOTATION_JSON}"),
+        key=lambda path: path.stat().st_mtime_ns,
+    )
+    for source_path in historical_paths:
+        source_key = str(source_path.resolve()).casefold()
+        stat = source_path.stat()
+        fingerprint = f"{stat.st_mtime_ns}:{stat.st_size}"
+        if imported_sources.get(source_key) == fingerprint:
+            continue
+        try:
+            source_data = load_annotation_file(source_path) or {}
+        except (OSError, json.JSONDecodeError):
+            continue
+
+        for item in source_data.get("items", []):
+            image_id = item.get("image_id")
+            if (
+                    not image_id
+                    or item.get("status") != "annotated"
+                    or not item.get("boxes")
+            ):
+                continue
+            current = merged_by_id.get(image_id)
+            if current and current.get("status") == "annotated" and current.get("boxes"):
+                continue
+            recovered_item = dict(item)
+            merged_by_id[image_id] = recovered_item
+            if current is None:
+                merged_items.append(recovered_item)
+            else:
+                merged_items[merged_items.index(current)] = recovered_item
+            recovered_count += 1
+
+        imported_sources[source_key] = fingerprint
+        state_changed = True
+
+    if recovered_count:
+        save_annotations(
+            merged_items,
+            str(output_dir),
+            existing_data.get("raw_folder", str(PHASE_DIR)),
+            float(existing_data.get("sample_ratio", PHASE1_SAMPLE_RATIO)),
+            int(existing_data.get("seed", PHASE1_SAMPLE_SEED)),
+            append_existing=False,
+        )
+    if state_changed:
+        state["updated_at"] = datetime.now().isoformat(timespec="seconds")
+        save_json_atomic(state_path, state)
+    return recovered_count
+
+
+def snapshot_text_annotations(output_dir: Path, snapshot_dir: Path) -> None:
+    """Copy persistent annotation state into the current run for provenance.
+
+    فارسی: خروجی پایدار لیبل را برای ثبت منشأ در پوشهٔ اجرای جاری کپی می‌کند.
+    """
+    snapshot_dir.mkdir(parents=True, exist_ok=True)
+    for file_name in (
+            ANNOTATION_JSON,
+            ANNOTATION_CSV,
+            SUMMARY_JSON,
+            LAST_SAVED_TEMPLATE_JSON,
+    ):
+        source_path = output_dir / file_name
+        if source_path.exists():
+            shutil.copy2(source_path, snapshot_dir / file_name)
 
 
 def predict_best_mask(model: YOLO, image: np.ndarray) -> tuple[np.ndarray | None, float | None]:
@@ -1220,6 +1396,84 @@ def prepare_scanned_image(image_path: Path) -> PipelineResult:
         label_image_path=image_path,
         processing_mode="scanner_direct",
         label_image_is_temporary=False,
+    )
+
+
+def prepare_dataset_manual_image(
+    image_path: Path,
+    index: int,
+    dirs: dict[str, Path],
+    normalized_quad: list[list[float]],
+) -> PipelineResult:
+    """Rectify a Mobile image from its human dataset corners.
+
+    No model inference is performed. The four normalized points from
+    ``dataset/labels.csv`` are converted to source-image pixels, persisted as
+    manual perspective provenance, and used to create the exact display image
+    shown by the text-box labeler.
+
+    فارسی: تصویر Mobile را مستقیماً با چهار نقطهٔ انسانی دیتاست اصلاح می‌کند؛
+    مدل اجرا نمی‌شود و همان نقاط مبنای تصویر نمایشی ابزار کادر متن قرار می‌گیرند.
+    """
+    image = read_image_unicode(image_path)
+    if image is None:
+        return PipelineResult(
+            image_path,
+            False,
+            "could_not_read_dataset_labeled_image",
+            processing_mode="manual_perspective",
+            perspective_review_decision="dataset_manual_points",
+        )
+
+    image_height, image_width = image.shape[:2]
+    normalized = np.asarray(normalized_quad, dtype=np.float32).reshape(4, 2)
+    quad = normalized * np.asarray(
+        [image_width, image_height],
+        dtype=np.float32,
+    )
+    ordered = order_quad_points(quad)
+    rectified = rectify_perspective(
+        image,
+        ordered,
+        output_size=PERSPECTIVE_OUTPUT_SIZE,
+        border_value=PERSPECTIVE_BORDER_VALUE,
+    )
+
+    output_stem = safe_stem(image_path, index)
+    rectified_path = dirs["rectified"] / (
+        f"{output_stem}_dataset_manual_rectified.png"
+    )
+    write_image_unicode(rectified_path, rectified)
+
+    quad_preview_path = None
+    if SAVE_DEBUG_IMAGES:
+        quad_preview_path = dirs["debug_quads"] / (
+            f"{output_stem}_dataset_manual_quad.jpg"
+        )
+        write_image_unicode(
+            quad_preview_path,
+            draw_quad(image, ordered),
+        )
+
+    rectified_height, rectified_width = rectified.shape[:2]
+    return PipelineResult(
+        source_path=image_path,
+        success=True,
+        reason="dataset_manual_points",
+        rectified_path=rectified_path,
+        quad_preview_path=quad_preview_path,
+        quad=[
+            [float(x_value), float(y_value)]
+            for x_value, y_value in ordered
+        ],
+        image_width=image_width,
+        image_height=image_height,
+        rectified_width=rectified_width,
+        rectified_height=rectified_height,
+        label_image_path=rectified_path,
+        processing_mode="manual_perspective",
+        label_image_is_temporary=True,
+        perspective_review_decision="dataset_manual_points",
     )
 
 
@@ -1448,6 +1702,8 @@ def write_manifest(results: list[PipelineResult], run_dir: Path) -> Path:
             [
                 "source_path",
                 "processing_mode",
+                "perspective_label",
+                "manual_perspective_points_json",
                 "perspective_review_shown",
                 "perspective_review_required",
                 "perspective_review_decision",
@@ -1472,6 +1728,15 @@ def write_manifest(results: list[PipelineResult], run_dir: Path) -> Path:
                 [
                     str(item.source_path),
                     item.processing_mode,
+                    perspective_label_from_processing_mode(
+                        item.processing_mode
+                    ),
+                    json.dumps(
+                        normalize_manual_perspective_points(item.quad)
+                        if item.processing_mode == "manual_perspective"
+                        else [],
+                        ensure_ascii=False,
+                    ),
                     int(item.perspective_review_shown),
                     int(item.perspective_review_required),
                     item.perspective_review_decision,
@@ -1555,6 +1820,7 @@ def write_summary(
         "phase1_text_label_selection": {
             "sample_ratio": PHASE1_SAMPLE_RATIO,
             "sample_seed": PHASE1_SAMPLE_SEED,
+            "sampling_strategy": SAMPLING_STRATEGY,
             "batch_size": TEXT_LABEL_BATCH_SIZE,
             "selected_images": selected_count,
             "eligibility": eligibility_summary,
@@ -1609,6 +1875,7 @@ def write_phase1_source_selection(
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "sample_ratio": PHASE1_SAMPLE_RATIO,
         "sample_seed": PHASE1_SAMPLE_SEED,
+        "sampling_strategy": SAMPLING_STRATEGY,
         "eligibility": eligibility_summary,
         "selected_images": [normalize_for_json(item) for item in image_paths],
     }
@@ -1685,6 +1952,7 @@ def write_selection_recalculation_excel(
         ("generated_at", datetime.now().isoformat(timespec="seconds")),
         ("sample_ratio", selection_state.sample_ratio),
         ("sample_seed", selection_state.sample_seed),
+        ("sampling_strategy", SAMPLING_STRATEGY),
         ("input_images", eligibility_summary.get("input_images", 0)),
         (
             "eligible_before_perspective_failures",
@@ -1903,6 +2171,14 @@ def write_labeler_selection(
         if not result.success or image_path is None:
             continue
         annotation_relative_path = dataset_relative_path(result.source_path)
+        perspective_label = perspective_label_from_processing_mode(
+            result.processing_mode
+        )
+        manual_points = (
+            normalize_manual_perspective_points(result.quad)
+            if perspective_label == PERSPECTIVE_LABEL_MANUAL
+            else []
+        )
         items.append(
             {
                 "relative_path": annotation_relative_path,
@@ -1912,6 +2188,8 @@ def write_labeler_selection(
                 "file_name": result.source_path.name,
                 "group_name": get_group_name(result.source_path),
                 "processing_mode": result.processing_mode,
+                "perspective_label": perspective_label,
+                "manual_perspective_points": manual_points,
                 "temporary_image": result.label_image_is_temporary,
                 "perspective_review_decision": (
                     result.perspective_review_decision
@@ -1938,15 +2216,15 @@ def write_labeler_selection(
     return selection_path
 
 
-def launch_text_labeler(
+def start_text_labeler(
     rectified_dir: Path,
     output_dir: Path,
     selection_json: Path,
     perspective_review_request: Path,
-) -> int:
-    """Launch text labeler for this workflow.
+) -> subprocess.Popen:
+    """Start the labeler without blocking the preparation process.
 
-    فارسی: عملیات راه‌اندازی «text labeler» را در این گردش‌کار انجام می‌دهد.
+    فارسی: پنجرهٔ لیبل‌گذاری را بدون مسدودکردن آماده‌سازی تصاویر بعدی اجرا می‌کند.
     """
     command = [
         sys.executable,
@@ -1968,8 +2246,101 @@ def launch_text_labeler(
         str(perspective_review_request),
     ]
     creation_flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
-    process = subprocess.Popen(command, cwd=str(PHASE_DIR), creationflags=creation_flags)
-    return int(process.wait())
+    return subprocess.Popen(
+        command,
+        cwd=str(PHASE_DIR),
+        creationflags=creation_flags,
+    )
+
+
+def launch_text_labeler(
+    rectified_dir: Path,
+    output_dir: Path,
+    selection_json: Path,
+    perspective_review_request: Path,
+) -> int:
+    """Launch the labeler and wait; retained for direct callers and tests.
+
+    فارسی: برای سازگاری فراخوان‌های مستقیم، پنجره را اجرا و تا پایان آن صبر می‌کند.
+    """
+    return int(
+        start_text_labeler(
+            rectified_dir,
+            output_dir,
+            selection_json,
+            perspective_review_request,
+        ).wait()
+    )
+
+
+def prepare_label_image_without_review(
+    model: YOLO | None,
+    image_path: Path,
+    result_index: int,
+    dirs: dict[str, Path],
+) -> PipelineResult:
+    """Prepare one label image while deferring any interactive review.
+
+    فارسی: تصویر را آماده می‌کند اما بازبینی تعاملی را تا بسته‌شدن GUI جاری
+    به تعویق می‌اندازد؛ بنابراین هنگام لیبل‌گذاری پنجرهٔ مزاحم باز نمی‌شود.
+    """
+    if is_scanned_image(image_path):
+        return prepare_scanned_image(image_path)
+    dataset_quad = load_dataset_manual_quads().get(
+        canonical_path_key(image_path)
+    )
+    if dataset_quad:
+        dirs["rectified"].mkdir(parents=True, exist_ok=True)
+        return prepare_dataset_manual_image(
+            image_path,
+            result_index,
+            dirs,
+            dataset_quad,
+        )
+    if model is None:
+        raise RuntimeError("Perspective model is required for Mobile images.")
+    return process_one_image(model, image_path, result_index, dirs)
+
+
+def prefetch_next_label_batch(
+    processing_queue: list[Path],
+    queue_position: int,
+    model: YOLO | None,
+    dirs: dict[str, Path],
+    prefetched_results: dict[str, PipelineResult],
+) -> int:
+    """Prepare at most one future batch while the current GUI is open.
+
+    The cache holds only raw preparation results. Quality review and shared
+    selection/report mutations remain on the main sequential path.
+
+    فارسی: حداکثر ۱۰ تصویر دستهٔ بعدی را هم‌زمان با بازبودن GUI آماده می‌کند؛
+    بازبینی کیفیت و تغییر گزارش‌ها همچنان ترتیبی و امن باقی می‌ماند.
+    """
+    next_paths = processing_queue[
+        queue_position:queue_position + TEXT_LABEL_BATCH_SIZE
+    ]
+    prepared_count = 0
+    if any(not is_scanned_image(path) for path in next_paths):
+        dirs["rectified"].mkdir(parents=True, exist_ok=True)
+
+    for offset, image_path in enumerate(next_paths):
+        key = canonical_path_key(image_path)
+        if key in prefetched_results:
+            continue
+        result_index = queue_position + offset + 1
+        prefetched_results[key] = prepare_label_image_without_review(
+            model,
+            image_path,
+            result_index,
+            dirs,
+        )
+        prepared_count += 1
+        print(
+            f"    prefetched {offset + 1}/{len(next_paths)}: "
+            f"{image_path.name}"
+        )
+    return prepared_count
 
 
 def read_perspective_review_request(path: Path) -> dict | None:
@@ -2011,6 +2382,18 @@ def sync_perspective_decision_to_annotations(
 
         matched = True
         item["processing_mode"] = result.processing_mode
+        item["perspective_quad"] = result.quad
+        item["perspective_label"] = perspective_label_from_processing_mode(
+            result.processing_mode
+        )
+        item["manual_perspective_points"] = (
+            normalize_manual_perspective_points(result.quad)
+            if item["perspective_label"] == PERSPECTIVE_LABEL_MANUAL
+            else []
+        )
+        item["perspective_review_decision"] = (
+            result.perspective_review_decision
+        )
         item["temporary_image"] = result.label_image_is_temporary
         if result.label_image_path is not None:
             item["image_path"] = normalize_for_json(result.label_image_path)
@@ -2056,6 +2439,31 @@ def cleanup_temporary_image_outputs(dirs: dict[str, Path]) -> None:
 
     shutil.rmtree(rectified_dir)
     print(f"Removed temporary rectified images: {rectified_dir}")
+
+
+def cleanup_completed_batch_images(
+    batch_results: list[PipelineResult],
+    dirs: dict[str, Path],
+) -> int:
+    """Remove only temporary images belonging to a completed GUI batch.
+
+    Future prefetched files remain available for the next window.
+
+    فارسی: فقط فایل‌های موقت دستهٔ تمام‌شده را حذف می‌کند و تصاویر ازپیش‌آمادهٔ
+    پنجرهٔ بعدی را دست‌نخورده نگه می‌دارد.
+    """
+    if KEEP_TEMP_RECTIFIED_IMAGES:
+        return 0
+    removed_count = 0
+    for result in batch_results:
+        path = result.rectified_path
+        existed = bool(path and path.exists())
+        remove_temporary_result_image(result, dirs)
+        if existed and path and not path.exists():
+            removed_count += 1
+    if removed_count:
+        print(f"Removed {removed_count} completed-batch temporary image(s).")
+    return removed_count
 
 
 def parse_args() -> argparse.Namespace:
@@ -2194,6 +2602,9 @@ def main() -> int:
         return 0
 
     dirs = create_run_dirs()
+    recovered_annotation_count = recover_historical_text_annotations(
+        dirs["labeler_output"]
+    )
     source_selection_path = write_phase1_source_selection(
         selection_state.selected_paths,
         dirs["run"],
@@ -2202,6 +2613,12 @@ def main() -> int:
     )
     print(f"Model: {model_path}")
     print(f"Run: {dirs['run']}")
+    print(f"Persistent text annotations: {dirs['labeler_output']}")
+    if recovered_annotation_count:
+        print(
+            "Recovered labeled images from earlier run folders: "
+            f"{recovered_annotation_count}"
+        )
     print(
         f"Eligible images: {eligibility_summary['eligible_images']} / "
         f"{eligibility_summary['input_images']}"
@@ -2229,6 +2646,7 @@ def main() -> int:
     queued_keys = {canonical_path_key(path) for path in processing_queue}
     queue_position = 0
     batch_number = 0
+    prefetched_results: dict[str, PipelineResult] = {}
 
     def append_replacements(replacements: list[Path]) -> None:
         """Handle append replacements for this workflow.
@@ -2332,12 +2750,18 @@ def main() -> int:
         for image_path in batch_paths:
             result_index = len(results) + 1
             print(f"[{result_index}/{len(processing_queue)}] {image_path}")
-            if is_scanned_image(image_path):
-                result = prepare_scanned_image(image_path)
+            result_key = canonical_path_key(image_path)
+            result = prefetched_results.pop(result_key, None)
+            if result is None:
+                result = prepare_label_image_without_review(
+                    model,
+                    image_path,
+                    result_index,
+                    dirs,
+                )
             else:
-                if model is None:
-                    raise RuntimeError("Perspective model is required for Mobile images.")
-                result = process_one_image(model, image_path, result_index, dirs)
+                print("    using prefetched label image")
+            if not is_scanned_image(image_path):
                 result = review_perspective_result(
                     result,
                     result_index,
@@ -2383,13 +2807,30 @@ def main() -> int:
                 "Text-box labeler is opening for this batch. "
                 "Close it to continue with the next batch."
             )
-            labeler_exit_code = launch_text_labeler(
+            labeler_process = start_text_labeler(
                 dirs["rectified"],
                 dirs["labeler_output"],
                 selection_json,
                 review_request_path,
             )
+            prefetched_count = prefetch_next_label_batch(
+                processing_queue,
+                queue_position,
+                model,
+                dirs,
+                prefetched_results,
+            )
+            if prefetched_count:
+                print(
+                    f"Prepared {prefetched_count} image(s) for the next GUI "
+                    "while the current labeler was open."
+                )
+            labeler_exit_code = int(labeler_process.wait())
             print(f"Text-box labeler closed with exit code {labeler_exit_code}.")
+            snapshot_text_annotations(
+                dirs["labeler_output"],
+                dirs["labeler_snapshot"],
+            )
             if labeler_exit_code != 0:
                 cleanup_temporary_image_outputs(dirs)
                 show_message(
@@ -2459,8 +2900,9 @@ def main() -> int:
                 else None
             )
 
-        cleanup_temporary_image_outputs(dirs)
+        cleanup_completed_batch_images(batch_results, dirs)
 
+    cleanup_temporary_image_outputs(dirs)
     source_selection_path, manifest_path, summary_path, excel_path = (
         refresh_run_reports(update_excel=True)
     )

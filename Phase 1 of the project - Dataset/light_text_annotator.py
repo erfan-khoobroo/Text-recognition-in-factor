@@ -5,6 +5,7 @@ Phase-1 light annotation tool for invoice text regions.
 
 Purpose:
 - Select at most 20% of the raw dataset by default.
+- Keep that selection reproducible while spreading it across each data group.
 - Manually mark coarse text regions with bounding boxes.
 - Save annotations for preprocessing evaluation only, not OCR/HTR training.
 - Export JSON, CSV, and a summary report.
@@ -26,6 +27,8 @@ Controls in annotation window:
 - تصاویر Scan مستقیماً از فایل اصلی نمایش داده می‌شوند. تصاویر Mobile فقط در
   صورت وجود خروجی معتبر اصلاح پرسپکتیو می‌توانند از نمای موقت استفاده کنند.
 - ابزار هیچ تصویر اصلی را حذف، جابه‌جا یا بازنویسی نمی‌کند.
+- نمونه‌گیری با Seed ثابت انجام می‌شود، اما هر گروه به بازه‌های مساوی تقسیم
+  می‌شود تا انتخاب‌ها در کل پوشه پراکنده باشند و روی چند فایل نزدیک متمرکز نشوند.
 """
 
 import argparse
@@ -57,6 +60,15 @@ MOBILE_IMAGE_ROOT = BASE_DIR / "raw-picture" / "Mobile"
 
 MAX_PHASE1_SAMPLE_RATIO = 0.20
 DEFAULT_SAMPLE_RATIO = 0.20
+SAMPLING_STRATEGY = "group_balanced_stratified_random_v2"
+PERSPECTIVE_LABEL_MODEL = "MODEL"
+PERSPECTIVE_LABEL_ORIGINAL = "ORIGINAL IMAGE"
+PERSPECTIVE_LABEL_MANUAL = "Manual perspective"
+PERSPECTIVE_LABEL_VALUES = (
+    PERSPECTIVE_LABEL_MODEL,
+    PERSPECTIVE_LABEL_ORIGINAL,
+    PERSPECTIVE_LABEL_MANUAL,
+)
 DEFAULT_DISPLAY_MAX_WIDTH = 1400
 DEFAULT_DISPLAY_MAX_HEIGHT = 900
 
@@ -80,6 +92,58 @@ def normalize_path(path):
     فارسی: عملیات نرمال‌سازی «path» را در این گردش‌کار انجام می‌دهد.
     """
     return Path(path).as_posix()
+
+
+def perspective_label_from_processing_mode(processing_mode):
+    """Map the technical processing branch to the user-facing image label.
+
+    فارسی: شاخهٔ فنی پردازش را به لیبل قابل‌نمایش نوع پرسپکتیو تبدیل می‌کند.
+    """
+    if processing_mode == "manual_perspective":
+        return PERSPECTIVE_LABEL_MANUAL
+    if processing_mode == "mobile_perspective_model":
+        return PERSPECTIVE_LABEL_MODEL
+    return PERSPECTIVE_LABEL_ORIGINAL
+
+
+def normalize_manual_perspective_points(points):
+    """Return exactly four numeric manual corner points or an empty list.
+
+    فارسی: فقط چهار نقطهٔ دستی معتبر و عددی را برمی‌گرداند؛ در غیر این صورت
+    فهرست خالی تولید می‌شود تا دادهٔ ناقص به‌عنوان پرسپکتیو دستی ثبت نشود.
+    """
+    if not isinstance(points, (list, tuple)) or len(points) != 4:
+        return []
+    normalized = []
+    for point in points:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            return []
+        try:
+            normalized.append([float(point[0]), float(point[1])])
+        except (TypeError, ValueError):
+            return []
+    return normalized
+
+
+def ensure_perspective_annotation_metadata(item):
+    """Attach a perspective label and valid manual points to one item.
+
+    فارسی: لیبل نوع پرسپکتیو و در حالت دستی چهار نقطهٔ معتبر را به آیتم متصل
+    می‌کند. نقاط مدل هرگز به‌اشتباه به‌عنوان نقاط دستی ذخیره نمی‌شوند.
+    """
+    processing_mode = item.get("processing_mode", "original")
+    label = perspective_label_from_processing_mode(processing_mode)
+    item["perspective_label"] = label
+    if label == PERSPECTIVE_LABEL_MANUAL:
+        points = item.get("manual_perspective_points")
+        if not points:
+            points = item.get("perspective_quad")
+        item["manual_perspective_points"] = (
+            normalize_manual_perspective_points(points)
+        )
+    else:
+        item["manual_perspective_points"] = []
+    return item
 
 
 def canonical_path(path, base_dir=None):
@@ -269,10 +333,62 @@ def resize_for_display(image, max_width, max_height):
     return display_image, scale
 
 
-def balanced_sample(image_files, sample_ratio, seed):
-    """Handle balanced sample for this workflow.
+def stable_group_random(seed, group_name):
+    """Return a reproducible RNG isolated to one dataset group.
 
-    فارسی: عملیات «balanced sample» را در این گردش‌کار انجام می‌دهد.
+    Adding files to another group does not change this group's random stream.
+
+    فارسی: مولد تصادفی ثابت و مستقل هر گروه را می‌سازد؛ تغییر گروه دیگر، انتخاب
+    این گروه را بی‌دلیل جابه‌جا نمی‌کند.
+    """
+    digest = hashlib.sha256(
+        f"{seed}\0{group_name}".encode("utf-8")
+    ).digest()
+    return random.Random(int.from_bytes(digest[:8], "big"))
+
+
+def stratified_random_sample(group_files, sample_count, seed, group_name):
+    """Choose one deterministic random item from each ordered stratum.
+
+    The sorted group is divided into equal consecutive regions. One item is
+    chosen from the inner part of every region, producing random-looking but
+    well-spread and fully reproducible selections.
+
+    فارسی: فهرست مرتب هر گروه به بازه‌های مساوی تقسیم می‌شود و از بخش میانی هر
+    بازه یک تصویر تصادفیِ ثابت انتخاب می‌شود؛ نتیجه هم پراکنده است و هم تکرارپذیر.
+    """
+    ordered_files = sorted(
+        group_files,
+        key=lambda item: normalize_path(item).casefold(),
+    )
+    if sample_count <= 0:
+        return []
+    if sample_count >= len(ordered_files):
+        return ordered_files
+
+    rng = stable_group_random(seed, group_name)
+    selected = []
+    total_count = len(ordered_files)
+    for stratum_index in range(sample_count):
+        start = math.floor(stratum_index * total_count / sample_count)
+        stop = math.floor((stratum_index + 1) * total_count / sample_count)
+        span = max(1, stop - start)
+        margin = span // 5
+        candidate_start = start + margin
+        candidate_stop = stop - margin
+        if candidate_start >= candidate_stop:
+            candidate_start = start
+            candidate_stop = stop
+        selected_index = rng.randrange(candidate_start, candidate_stop)
+        selected.append(ordered_files[selected_index])
+    return selected
+
+
+def balanced_sample(image_files, sample_ratio, seed):
+    """Select a fixed, group-balanced, spatially dispersed random sample.
+
+    فارسی: نمونه‌ای ثابت، متوازن میان گروه‌ها و پراکنده در سراسر فهرست تصاویر
+    انتخاب می‌کند؛ Seed یکسان همیشه دقیقاً همان خروجی را تولید می‌کند.
     """
     if sample_ratio <= 0:
         return []
@@ -292,35 +408,41 @@ def balanced_sample(image_files, sample_ratio, seed):
     for path in image_files:
         groups.setdefault(get_group_name(path), []).append(path)
 
-    rng = random.Random(seed)
-    selected = []
+    group_counts = {}
     remainders = []
 
     for group_name, group_files in sorted(groups.items()):
-        group_files = list(group_files)
-        rng.shuffle(group_files)
-
         exact_count = len(group_files) * sample_ratio
         group_count = int(math.floor(exact_count))
-        selected.extend(group_files[:group_count])
-
+        group_counts[group_name] = group_count
+        tie_breaker = stable_group_random(seed, group_name).random()
         remainders.append(
             (
                 exact_count - group_count,
+                tie_breaker,
                 group_name,
-                group_files[group_count:]
             )
         )
 
-    remaining_slots = target_count - len(selected)
+    remaining_slots = target_count - sum(group_counts.values())
 
-    for _, _, remaining_files in sorted(remainders, reverse=True):
+    for _, _, group_name in sorted(remainders, reverse=True):
         if remaining_slots <= 0:
             break
-
-        if remaining_files:
-            selected.append(remaining_files[0])
+        if group_counts[group_name] < len(groups[group_name]):
+            group_counts[group_name] += 1
             remaining_slots -= 1
+
+    selected = []
+    for group_name, group_files in sorted(groups.items()):
+        selected.extend(
+            stratified_random_sample(
+                group_files,
+                group_counts[group_name],
+                seed,
+                group_name,
+            )
+        )
 
     selected = selected[:target_count]
     selected.sort(key=lambda item: normalize_path(item).lower())
@@ -336,7 +458,10 @@ def build_item(
         group_name=None,
         file_name=None,
         processing_mode="original",
-        temporary_image=False
+        temporary_image=False,
+        perspective_quad=None,
+        manual_perspective_points=None,
+        perspective_review_decision=None,
 ):
     """Build item for this workflow.
 
@@ -355,13 +480,16 @@ def build_item(
         height, width = image.shape[:2]
 
     stable_source = source_path or relative_path
-    return {
+    item = {
         "image_id": stable_image_id(normalize_path(stable_source)),
         "file_name": file_name or os.path.basename(path),
         "relative_path": relative_path,
         "image_path": normalize_path(path),
         "source_path": normalize_path(source_path) if source_path else "",
         "processing_mode": processing_mode,
+        "perspective_quad": perspective_quad,
+        "manual_perspective_points": manual_perspective_points or [],
+        "perspective_review_decision": perspective_review_decision,
         "temporary_image": bool(temporary_image),
         "group_name": group_name or get_group_name(source_path or path),
         "width": width,
@@ -370,13 +498,30 @@ def build_item(
         "boxes": [],
         "notes": ""
     }
+    return ensure_perspective_annotation_metadata(item)
 
 
 def load_annotation_file(path):
-    """Load annotation file for this workflow.
+    """Load annotations and recover a complete interrupted-save candidate.
 
-    فارسی: عملیات بارگذاری «annotation file» را در این گردش‌کار انجام می‌دهد.
+    If an IDE stop happened after a complete ``.tmp`` JSON was written but
+    before the final commit, the newer valid candidate is promoted first.
+
+    فارسی: اگر توقف IDE بعد از تکمیل JSON موقت و پیش از جایگزینی نهایی رخ داده
+    باشد، نسخهٔ موقت معتبر و جدیدتر ابتدا بازیابی می‌شود.
     """
+    temporary_path = f"{path}.tmp"
+    if os.path.exists(temporary_path):
+        try:
+            with open(temporary_path, "r", encoding="utf-8") as file:
+                temporary_payload = json.load(file)
+            main_mtime = os.path.getmtime(path) if os.path.exists(path) else -1
+            if os.path.getmtime(temporary_path) >= main_mtime:
+                os.replace(temporary_path, path)
+                return temporary_payload
+        except (OSError, json.JSONDecodeError):
+            pass
+
     if not os.path.exists(path):
         return None
 
@@ -385,37 +530,75 @@ def load_annotation_file(path):
 
 
 def merge_existing_items(items, existing_data):
-    """Merge existing items for this workflow.
+    """Merge a new selection without invalidating existing text-box geometry.
 
-    فارسی: عملیات ادغام «existing items» را در این گردش‌کار انجام می‌دهد.
+    Display geometry (perspective mode, quad, image size, and display path)
+    is part of the coordinate system in which saved boxes were drawn.  Once an
+    item has boxes, a later pipeline run must not silently replace that
+    coordinate system while retaining the old box coordinates.  Identity and
+    source metadata may still be refreshed.  Unlabeled items can safely adopt
+    the newly prepared display metadata.
+
+    فارسی: انتخاب جدید را بدون خراب‌کردن هندسهٔ کادرهای ذخیره‌شده ادغام می‌کند.
+    پس از ثبت کادر، نوع پرسپکتیو، چهار نقطه، ابعاد و مسیر تصویر نمایشی جزئی از
+    دستگاه مختصات لیبل هستند و اجرای بعدی نباید آن‌ها را بدون تبدیل کادرها
+    بازنویسی کند. اطلاعات هویتی منبع به‌روزرسانی می‌شوند و فقط تصاویر بدون کادر
+    می‌توانند هندسهٔ نمایشی اجرای جدید را بپذیرند.
     """
     if not existing_data:
         return items
 
+    existing_items = existing_data.get("items", [])
+    existing_by_id = {
+        item.get("image_id"): item
+        for item in existing_items
+        if item.get("image_id")
+    }
     existing_by_path = {
-        item["relative_path"]: item
-        for item in existing_data.get("items", [])
+        item.get("relative_path"): item
+        for item in existing_items
+        if item.get("relative_path")
     }
 
     merged = []
 
     for item in items:
-        existing_item = existing_by_path.get(item["relative_path"])
+        # Prefer the source-derived stable ID. The relative display path may
+        # change between temporary perspective runs.
+        # فارسی: ابتدا شناسهٔ پایدار منبع بررسی می‌شود؛ چون مسیر فایل موقت ممکن
+        # است بین دو اجرای پایپ‌لاین تغییر کند.
+        existing_item = existing_by_id.get(item.get("image_id"))
+        if existing_item is None:
+            existing_item = existing_by_path.get(item["relative_path"])
 
         if existing_item:
-            # Preserve labels/status, but refresh the current display path and metadata.
+            # Source identity is safe to refresh even after annotation.
+            # فارسی: اطلاعات هویتی منبع مستقل از هندسهٔ کادر است.
             for key in (
                 "file_name",
                 "relative_path",
-                "image_path",
                 "source_path",
-                "processing_mode",
-                "temporary_image",
                 "group_name",
-                "width",
-                "height",
             ):
                 existing_item[key] = item.get(key)
+
+            # Display metadata may be refreshed only before any boxes exist.
+            # Otherwise old absolute coordinates would be attached to a new
+            # perspective image or image size.
+            # فارسی: هندسهٔ نمایش فقط پیش از رسم نخستین کادر قابل تعویض است.
+            if not existing_item.get("boxes"):
+                for key in (
+                    "image_path",
+                    "processing_mode",
+                    "perspective_label",
+                    "perspective_quad",
+                    "manual_perspective_points",
+                    "perspective_review_decision",
+                    "temporary_image",
+                    "width",
+                    "height",
+                ):
+                    existing_item[key] = item.get(key)
             for key, value in item.items():
                 existing_item.setdefault(key, value)
             merged.append(existing_item)
@@ -489,7 +672,14 @@ def build_items_from_selection(selection_json, raw_folder):
                 temporary_image=selected_item.get(
                     "temporary_image",
                     False
-                )
+                ),
+                perspective_quad=selected_item.get("perspective_quad"),
+                manual_perspective_points=selected_item.get(
+                    "manual_perspective_points"
+                ),
+                perspective_review_decision=selected_item.get(
+                    "perspective_review_decision"
+                ),
             )
         )
 
@@ -523,13 +713,20 @@ def create_summary(items):
     """
     status_counts = {}
     group_counts = {}
+    perspective_counts = {}
     total_boxes = 0
 
     for item in items:
         status = item.get("status", "unlabeled")
         group_name = item.get("group_name", "ungrouped")
+        perspective_label = perspective_label_from_processing_mode(
+            item.get("processing_mode", "original")
+        )
         status_counts[status] = status_counts.get(status, 0) + 1
         group_counts[group_name] = group_counts.get(group_name, 0) + 1
+        perspective_counts[perspective_label] = (
+            perspective_counts.get(perspective_label, 0) + 1
+        )
         total_boxes += len(item.get("boxes", []))
 
     annotated_count = status_counts.get("annotated", 0)
@@ -539,6 +736,7 @@ def create_summary(items):
         "annotated_images": annotated_count,
         "total_boxes": total_boxes,
         "selected_group_distribution": group_counts,
+        "perspective_label_distribution": perspective_counts,
         "status_distribution": status_counts,
         "mean_boxes_per_annotated_image": round(
             total_boxes / annotated_count,
@@ -600,6 +798,9 @@ def save_annotations(
             load_annotation_file(json_path)
         )
 
+    for item in output_items:
+        ensure_perspective_annotation_metadata(item)
+
     summary = create_summary(output_items)
 
     payload = {
@@ -609,6 +810,7 @@ def save_annotations(
         "raw_folder": normalize_path(raw_folder),
         "sample_ratio": sample_ratio,
         "seed": seed,
+        "sampling_strategy": SAMPLING_STRATEGY,
         "label_schema": {
             "label": "text_region",
             "description": (
@@ -616,19 +818,35 @@ def save_annotations(
                 "evaluation, IoU, Precision, and Recall."
             )
         },
+        "perspective_label_schema": {
+            "values": list(PERSPECTIVE_LABEL_VALUES),
+            "manual_points_field": "manual_perspective_points",
+            "manual_points_rule": (
+                "Exactly four [x, y] points are stored only for "
+                "Manual perspective."
+            ),
+        },
         "summary": summary,
         "items": output_items
     }
 
-    with open(json_path, "w", encoding="utf-8") as file:
+    json_temporary_path = f"{json_path}.tmp"
+    csv_temporary_path = f"{csv_path}.tmp"
+    summary_temporary_path = f"{summary_path}.tmp"
+
+    # Each file is fully written beside its destination and then atomically
+    # replaced. A forced IDE stop can therefore leave either the old complete
+    # file or the new complete file, never a half-written annotation document.
+    # فارسی: ابتدا فایل کامل در مسیر موقت نوشته و سپس اتمی جایگزین می‌شود تا
+    # توقف ناگهانی PyCharm باعث ناقص‌شدن JSON/CSV اصلی نشود.
+    with open(json_temporary_path, "w", encoding="utf-8") as file:
         json.dump(
             payload,
             file,
             ensure_ascii=False,
             indent=4
         )
-
-    with open(csv_path, "w", encoding="utf-8-sig", newline="") as file:
+    with open(csv_temporary_path, "w", encoding="utf-8-sig", newline="") as file:
         writer = csv.writer(file)
 
         writer.writerow(
@@ -642,6 +860,15 @@ def save_annotations(
                 "file_name",
                 "image_width",
                 "image_height",
+                "perspective_label",
+                "manual_point_1_x",
+                "manual_point_1_y",
+                "manual_point_2_x",
+                "manual_point_2_y",
+                "manual_point_3_x",
+                "manual_point_3_y",
+                "manual_point_4_x",
+                "manual_point_4_y",
                 "status",
                 "box_index",
                 "label",
@@ -658,47 +885,36 @@ def save_annotations(
 
         for item in output_items:
             boxes = item.get("boxes", [])
+            manual_points = normalize_manual_perspective_points(
+                item.get("manual_perspective_points")
+            )
+            manual_point_values = (
+                [coordinate for point in manual_points for coordinate in point]
+                if manual_points
+                else [""] * 8
+            )
+            common_values = [
+                item.get("image_id"),
+                item.get("relative_path"),
+                item.get("source_path", ""),
+                item.get("processing_mode", "original"),
+                int(bool(item.get("temporary_image", False))),
+                item.get("group_name"),
+                item.get("file_name"),
+                item.get("width"),
+                item.get("height"),
+                item.get("perspective_label"),
+                *manual_point_values,
+                item.get("status"),
+            ]
 
             if not boxes:
-                writer.writerow(
-                    [
-                        item.get("image_id"),
-                        item.get("relative_path"),
-                        item.get("source_path", ""),
-                        item.get("processing_mode", "original"),
-                        int(bool(item.get("temporary_image", False))),
-                        item.get("group_name"),
-                        item.get("file_name"),
-                        item.get("width"),
-                        item.get("height"),
-                        item.get("status"),
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        ""
-                    ]
-                )
+                writer.writerow(common_values + [""] * 10)
                 continue
 
             for index, box in enumerate(boxes, start=1):
                 writer.writerow(
-                    [
-                        item.get("image_id"),
-                        item.get("relative_path"),
-                        item.get("source_path", ""),
-                        item.get("processing_mode", "original"),
-                        int(bool(item.get("temporary_image", False))),
-                        item.get("group_name"),
-                        item.get("file_name"),
-                        item.get("width"),
-                        item.get("height"),
-                        item.get("status"),
+                    common_values + [
                         index,
                         box.get("label"),
                         box.get("x"),
@@ -711,14 +927,21 @@ def save_annotations(
                         box.get("height_norm")
                     ]
                 )
-
-    with open(summary_path, "w", encoding="utf-8") as file:
+    with open(summary_temporary_path, "w", encoding="utf-8") as file:
         json.dump(
             summary,
             file,
             ensure_ascii=False,
             indent=4
         )
+    # Commit JSON last. It is the restart source used by the GUI; if the
+    # process stops before this final replace, load_annotation_file() promotes
+    # the already-complete JSON .tmp on the next run.
+    # فارسی: JSON در پایان commit می‌شود و نسخهٔ موقت کامل در شروع بعدی قابل
+    # بازیابی است؛ بنابراین توقف میان ذخیره باعث گم‌شدن کادر جدید نمی‌شود.
+    os.replace(csv_temporary_path, csv_path)
+    os.replace(summary_temporary_path, summary_path)
+    os.replace(json_temporary_path, json_path)
 
     return json_path, csv_path, summary_path
 

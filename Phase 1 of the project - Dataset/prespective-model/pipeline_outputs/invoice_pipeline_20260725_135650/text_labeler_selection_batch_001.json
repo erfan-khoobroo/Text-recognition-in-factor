@@ -1,0 +1,58 @@
+{
+    "version": "1.0",
+    "purpose": "rectified_invoice_text_box_labeling_selection",
+    "created_at": "2026-07-25T13:56:52",
+    "raw_folder": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260725_135650\\_temp_rectified_images",
+    "items": [
+        {
+            "relative_path": "Mobile/Handwritten/IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۴۳.jpg",
+            "annotation_relative_path": "Mobile/Handwritten/IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۴۳.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260725_135650/_temp_rectified_images/00001_IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۴۳_dataset_manual_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Handwritten/IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۴۳.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۹_۱۲۱۳۴۳.jpg",
+            "group_name": "Mobile/Handwritten",
+            "processing_mode": "manual_perspective",
+            "perspective_label": "Manual perspective",
+            "manual_perspective_points": [
+                [
+                    128.1902313232422,
+                    149.39712524414062
+                ],
+                [
+                    1079.644287109375,
+                    58.239356994628906
+                ],
+                [
+                    1219.2279052734375,
+                    1630.7020263671875
+                ],
+                [
+                    51.27552032470703,
+                    1706.6668701171875
+                ]
+            ],
+            "temporary_image": true,
+            "perspective_review_decision": "dataset_manual_points",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    128.1902313232422,
+                    149.39712524414062
+                ],
+                [
+                    1079.644287109375,
+                    58.239356994628906
+                ],
+                [
+                    1219.2279052734375,
+                    1630.7020263671875
+                ],
+                [
+                    51.27552032470703,
+                    1706.6668701171875
+                ]
+            ]
+        }
+    ]
+}

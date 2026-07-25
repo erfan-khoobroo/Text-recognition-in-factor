@@ -1,0 +1,372 @@
+{
+    "version": "1.0",
+    "purpose": "rectified_invoice_text_box_labeling_selection",
+    "created_at": "2026-07-23T22:14:35",
+    "raw_folder": "D:\\py_projects\\Text-recognition-in-factor\\Phase 1 of the project - Dataset\\prespective-model\\pipeline_outputs\\invoice_pipeline_20260722_124232\\_temp_rectified_images",
+    "items": [
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۳۴۲.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۳۴۲.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00117_IMG_۲۰۲۶۰۶۰۶_۱۳۵۳۴۲_manual_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۳۴۲.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۵۳۴۲.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "manual_perspective",
+            "perspective_label": "Manual perspective",
+            "manual_perspective_points": [
+                [
+                    185.22821044921875,
+                    483.9833984375
+                ],
+                [
+                    1380.2490234375,
+                    41.82572555541992
+                ],
+                [
+                    1679.004150390625,
+                    1344.3983154296875
+                ],
+                [
+                    73.69294738769531,
+                    1420.0830078125
+                ]
+            ],
+            "temporary_image": true,
+            "perspective_review_decision": "manual_corners",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    185.22821044921875,
+                    483.9833984375
+                ],
+                [
+                    1380.2490234375,
+                    41.82572555541992
+                ],
+                [
+                    1679.004150390625,
+                    1344.3983154296875
+                ],
+                [
+                    73.69294738769531,
+                    1420.0830078125
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۱۶۲۴.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۱۶۲۴.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00111_IMG_۲۰۲۶۰۶۰۶_۱۳۱۶۲۴_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۱۶۲۴.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۱۶۲۴.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "not_required",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    1183.0,
+                    128.0
+                ],
+                [
+                    1281.0,
+                    1839.0
+                ],
+                [
+                    146.0,
+                    1844.0
+                ],
+                [
+                    141.0,
+                    248.0
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۱۸۴۵.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۱۸۴۵.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00112_IMG_۲۰۲۶۰۶۰۶_۱۳۱۸۴۵_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۱۸۴۵.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۱۸۴۵.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "not_required",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    70.0,
+                    90.0
+                ],
+                [
+                    1512.0,
+                    226.0
+                ],
+                [
+                    1581.0,
+                    1149.0
+                ],
+                [
+                    33.0,
+                    1354.0
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۲۰۵۶.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۲۰۵۶.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00113_IMG_۲۰۲۶۰۶۰۶_۱۳۲۰۵۶_manual_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۲۰۵۶.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۲۰۵۶.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "manual_perspective",
+            "perspective_label": "Manual perspective",
+            "manual_perspective_points": [
+                [
+                    114.45603942871094,
+                    163.099853515625
+                ],
+                [
+                    1339.1356201171875,
+                    168.82264709472656
+                ],
+                [
+                    1367.7496337890625,
+                    1845.6036376953125
+                ],
+                [
+                    148.7928466796875,
+                    1908.554443359375
+                ]
+            ],
+            "temporary_image": true,
+            "perspective_review_decision": "manual_corners",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    114.45603942871094,
+                    163.099853515625
+                ],
+                [
+                    1339.1356201171875,
+                    168.82264709472656
+                ],
+                [
+                    1367.7496337890625,
+                    1845.6036376953125
+                ],
+                [
+                    148.7928466796875,
+                    1908.554443359375
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۲۹۰۶.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۲۹۰۶.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00114_IMG_۲۰۲۶۰۶۰۶_۱۳۲۹۰۶_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۲۹۰۶.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۲۹۰۶.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "accept_model",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    1382.0,
+                    241.0
+                ],
+                [
+                    1377.0,
+                    1349.0
+                ],
+                [
+                    112.0,
+                    1189.0
+                ],
+                [
+                    150.0,
+                    287.0
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۳۰۳۷.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۳۰۳۷.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00115_IMG_۲۰۲۶۰۶۰۶_۱۳۳۰۳۷_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۳۰۳۷.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۳۰۳۷.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "not_required",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    1271.0,
+                    329.0
+                ],
+                [
+                    1376.0,
+                    1656.0
+                ],
+                [
+                    186.0,
+                    1919.0
+                ],
+                [
+                    183.0,
+                    268.0
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۰۰۳.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۰۰۳.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00116_IMG_۲۰۲۶۰۶۰۶_۱۳۵۰۰۳_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۰۰۳.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۵۰۰۳.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "not_required",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    1576.0,
+                    39.0
+                ],
+                [
+                    1867.0,
+                    1057.0
+                ],
+                [
+                    213.0,
+                    1439.0
+                ],
+                [
+                    55.0,
+                    283.0
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۶۰۲.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۶۰۲.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00118_IMG_۲۰۲۶۰۶۰۶_۱۳۵۶۰۲_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۶۰۲.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۵۶۰۲.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "not_required",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    1808.0,
+                    126.0
+                ],
+                [
+                    1853.0,
+                    1347.0
+                ],
+                [
+                    67.0,
+                    1439.0
+                ],
+                [
+                    110.0,
+                    49.0
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۷۱۱.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۷۱۱.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00119_IMG_۲۰۲۶۰۶۰۶_۱۳۵۷۱۱_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۷۱۱.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۵۷۱۱.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "not_required",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    1754.0,
+                    68.0
+                ],
+                [
+                    1749.0,
+                    1385.0
+                ],
+                [
+                    74.0,
+                    1380.0
+                ],
+                [
+                    234.0,
+                    129.0
+                ]
+            ]
+        },
+        {
+            "relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۹۲۹.jpg",
+            "annotation_relative_path": "Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۹۲۹.jpg",
+            "image_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/prespective-model/pipeline_outputs/invoice_pipeline_20260722_124232/_temp_rectified_images/00120_IMG_۲۰۲۶۰۶۰۶_۱۳۵۹۲۹_rectified.png",
+            "source_path": "D:/py_projects/Text-recognition-in-factor/Phase 1 of the project - Dataset/raw-picture/Mobile/Typed/IMG_۲۰۲۶۰۶۰۶_۱۳۵۹۲۹.jpg",
+            "file_name": "IMG_۲۰۲۶۰۶۰۶_۱۳۵۹۲۹.jpg",
+            "group_name": "Mobile/Typed",
+            "processing_mode": "mobile_perspective_model",
+            "perspective_label": "MODEL",
+            "manual_perspective_points": [],
+            "temporary_image": true,
+            "perspective_review_decision": "not_required",
+            "perspective_review_required": false,
+            "perspective_quality_issues": [],
+            "perspective_quad": [
+                [
+                    1439.0,
+                    0.0
+                ],
+                [
+                    1439.0,
+                    1919.0
+                ],
+                [
+                    0.0,
+                    1919.0
+                ],
+                [
+                    80.0,
+                    0.0
+                ]
+            ]
+        }
+    ]
+}

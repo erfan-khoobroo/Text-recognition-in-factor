@@ -1,0 +1,15 @@
+{
+    "total_selected_images": 324,
+    "annotated_images": 0,
+    "total_boxes": 0,
+    "selected_group_distribution": {
+        "Mobile/Handwritten": 128,
+        "Mobile/Typed": 121,
+        "scan/Handwritten": 33,
+        "scan/Typed": 42
+    },
+    "status_distribution": {
+        "unlabeled": 324
+    },
+    "mean_boxes_per_annotated_image": 0
+}

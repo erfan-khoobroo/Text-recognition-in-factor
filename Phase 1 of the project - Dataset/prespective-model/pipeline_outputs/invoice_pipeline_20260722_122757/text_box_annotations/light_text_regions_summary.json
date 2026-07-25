@@ -1,0 +1,21 @@
+{
+    "total_selected_images": 324,
+    "annotated_images": 5,
+    "total_boxes": 208,
+    "selected_group_distribution": {
+        "Mobile/Handwritten": 128,
+        "Mobile/Typed": 121,
+        "scan/Handwritten": 33,
+        "scan/Typed": 42
+    },
+    "perspective_label_distribution": {
+        "ORIGINAL IMAGE": 182,
+        "MODEL": 142
+    },
+    "status_distribution": {
+        "unlabeled": 318,
+        "annotated": 5,
+        "rejected": 1
+    },
+    "mean_boxes_per_annotated_image": 41.6
+}
